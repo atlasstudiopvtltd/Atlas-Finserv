@@ -154,6 +154,40 @@ section.on{display:block}
 .center-txt{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
 
 .lockwrap{max-width:420px;margin:40px auto;text-align:center}
+/* HOME — springboard */
+.hb{position:relative;padding-bottom:120px}
+.hb-top{display:flex;justify-content:space-between;align-items:flex-start;margin:4px 0 22px}
+.hb-clock{font-size:72px;font-weight:200;line-height:1;letter-spacing:-2px;color:#fff}
+.hb-greet{font-size:22px;margin-top:10px;color:var(--txt)}
+.hb-date{font-size:16px;color:var(--muted);margin-top:2px}
+.hb-widgets{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:26px}
+.hb-w{position:relative;min-height:118px;border-radius:24px;padding:14px;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;touch-action:manipulation}
+.hb-qa{width:44px;height:44px;border-radius:12px;background:linear-gradient(160deg,#fff,#d9d9df);display:grid;place-items:center;font-size:24px}
+.hb-wt{font-weight:700;font-size:16px;line-height:1.15;color:#fff}
+.hb-wl{font-size:12.5px;color:var(--txt2)}
+.hb-wv{font-size:24px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb-ws{font-size:12px;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hb-red{color:var(--red)}
+.hb-sec{font-size:13px;font-weight:700;letter-spacing:2px;color:var(--txt2);margin:0 4px 14px}
+.hb-sec span{font-weight:400;letter-spacing:0;color:var(--muted);font-size:11.5px}
+.hb-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 10px;min-height:80px}
+.hb-app{display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none}
+.hb-ico{position:relative;width:64px;height:64px;border-radius:17px;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+.hb-ico span{font-size:32px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.hb-badge{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e5484d;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg)}
+.hb-lbl{font-size:12px;color:var(--txt);text-align:center;line-height:1.2;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:16px;justify-content:center;min-width:240px;min-height:84px;padding:10px 18px;border-radius:30px;background:rgba(40,40,48,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+@media(min-width:881px){.hb-dock{left:calc(50% + 124px)}}
+.hb-edit .hb-app,.hb-edit .hb-w{touch-action:none;animation:hbJiggle .28s ease-in-out infinite alternate}
+.hb-edit .hb-app:nth-child(2n),.hb-edit .hb-w:nth-child(2n){animation-delay:-.14s}
+@keyframes hbJiggle{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+.hb-hole{opacity:.25}
+.hb-ghost{position:fixed;z-index:9000;pointer-events:none;transform:scale(1.12);opacity:.95;animation:none!important;list-style:none}
+.hb-done{position:relative;z-index:61}
+@media(max-width:600px){
+  .hb-clock{font-size:64px}.hb-widgets{gap:10px}.hb-w{min-height:108px;border-radius:22px;padding:12px}
+  .hb-wv{font-size:20px}.hb-wt{font-size:14.5px}.hb-grid{gap:18px 6px}.hb-ico{width:58px;height:58px;border-radius:15px}.hb-ico span{font-size:29px}.hb-dock{gap:12px;padding:9px 14px}
+}
 /* account gate (sign-in / approval / restore) */
 #gate{position:fixed;inset:0;z-index:100001;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px 16px;overflow-y:auto}
 #gate .gcard{max-width:380px;width:100%;margin:auto;text-align:center;background:linear-gradient(160deg,var(--card),var(--bg2));border:1px solid var(--line2);border-radius:22px;padding:28px 22px}
@@ -271,6 +305,7 @@ section.on{display:block}
     </div>
     <nav class="nav" id="nav">
       <a data-v="home" class="on"><span class="ic">✦</span> Home</a>
+      <a data-v="summary"><span class="ic">✧</span> Summary</a>
       <a data-v="overview"><span class="ic">◆</span> Overview</a>
       <a data-v="advisor"><span class="ic">✦</span> AI Advisor</a>
       <div class="sep">Debt</div>
@@ -296,6 +331,7 @@ section.on{display:block}
       <div class="sep">Secure Vault</div>
       <a data-v="cardvault"><span class="ic">⊞</span> Card Vault</a>
       <a data-v="loginvault"><span class="ic">⚿</span> Login Vault</a>
+      <a data-v="docvault"><span class="ic">▣</span> Documents</a>
       <div class="sep">Data</div>
       <a id="lockBtn"><span class="ic">⚷</span> App Lock</a>
       <a id="cloudBtn"><span class="ic">☁</span> Account <span class="cdot" id="cloudDot"></span></a>
@@ -548,7 +584,7 @@ async function unlockVault(pw){
   if(!DB.vaultEnc){ // first time → create
     const salt=crypto.getRandomValues(new Uint8Array(16));
     MASTER_KEY=await deriveKey(pw,salt);
-    VAULT={cards:[],logins:[]};
+    VAULT={cards:[],logins:[],docs:[]};
     DB.vaultEnc={salt:b64(salt),iv:'',ct:''};
     await encryptVault();
     return true;
@@ -557,7 +593,7 @@ async function unlockVault(pw){
   MASTER_KEY=await deriveKey(pw,salt);
   try{
     const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(DB.vaultEnc.iv)},MASTER_KEY,unb64(DB.vaultEnc.ct));
-    VAULT=JSON.parse(dec.decode(pt));
+    VAULT=JSON.parse(dec.decode(pt));VAULT.docs=VAULT.docs||[];
     return true;
   }catch(e){MASTER_KEY=null;return false;}
 }
@@ -589,9 +625,9 @@ const M=()=>metrics();
 function render(){
   const view=document.body.dataset.view||'overview';
   const m=$('#main');m.innerHTML='';m.removeAttribute('style');
-  ({home:vHome,overview:vOverview,advisor:vAdvisor,debts:vDebts,owed:vDebts,statements:vDebts,statement:vDebts,person:vPerson,repay:vRepay,cards:vCards,subs:vSubs,
+  ({home:vHome,summary:vSummary,overview:vOverview,advisor:vAdvisor,debts:vDebts,owed:vDebts,statements:vDebts,statement:vDebts,person:vPerson,repay:vRepay,cards:vCards,subs:vSubs,
     networth:vNet,safety:vSafety,gold:vGold,chits:vChits,bizrep:vBizRep,compliance:vComp,zakat:vZakat,renewals:vRenew,goals:vGoals,calendar:vCal,vacation:vVac,garage:vGarage,lifestyle:vLife,
-    cardvault:vCardVault,loginvault:vLoginVault}[view]||vHome)();
+    cardvault:vCardVault,loginvault:vLoginVault,docvault:vDocVault}[view]||vHome)();
   // keep wide tables contained (horizontal scroll within their card, never the page)
   $('#main').querySelectorAll('table').forEach(t=>{const p=t.parentElement;if(p&&!p.classList.contains('tscroll')){const w=document.createElement('div');w.className='tscroll';p.insertBefore(w,t);w.appendChild(t);}});
   // animate bars
@@ -603,7 +639,7 @@ function header(title,sub,chip){
 }
 
 /* ---- HOME (motivational landing) ---- */
-function vHome(){
+function vSummary(){
   const m=M(),h=healthScore();const main=$('#main');
   const hr=new Date().getHours();
   const greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
@@ -643,7 +679,7 @@ function vHome(){
 
   const lastBk=DB.meta&&DB.meta.lastBackup;const bkDays=lastBk?-daysTo(lastBk.slice(0,10)):null;
   if(!lastBk||bkDays>14){const bk=el('div','card');bk.style.marginTop='16px';bk.style.borderColor='rgba(217,180,106,.35)';
-    bk.innerHTML=`<div class="insight" style="margin:0"><div class="n">⤓</div><div><h4>Back up your data</h4><p>${lastBk?`Last backup was ${bkDays} days ago.`:'You haven\'t backed up yet.'} Your data is in the cloud — keep an offline copy too, just in case.</p></div></div>
+    bk.innerHTML=`<div class="insight" style="margin:0"><div class="n">⤓</div><div><h4>Back up your data</h4><p>${lastBk?`Last backup was ${bkDays} days ago.`:'You haven\'t backed up yet.'} ${Cloud.isLocal?'Your data is only on this phone — save a backup file somewhere safe.':'Your data is in the cloud — keep an offline copy too, just in case.'}</p></div></div>
       <div style="margin-top:12px"><button class="btn sm gold" onclick="doBackup()">Back up now</button></div>`;
     main.appendChild(bk);}
 
@@ -759,6 +795,129 @@ function upcoming(){
            ...(DB.chits||[]).filter(c=>!chitDone(c)).map(c=>({name:c.name,amount:c.monthly,due:daysUntil(chitNext(c)),card:'',kind:'Chit'}))];
   return a.sort((x,y)=>x.due-y.due);
 }
+
+/* ---- HOME (iOS-style springboard: clock, widgets, app grid, dock; long-press to rearrange) ---- */
+const HOME_APPS=[
+ ['summary','Summary','✦','#c9a86a,#8a6a2e'],['overview','Overview','📊','#33415c,#1b2236'],['advisor','AI Advisor','🤖','#7b5cff,#4b2fc4'],
+ ['debts','Debts & Dues','⚖️','#d98b5f,#a8532a'],['repay','Repayment','🔄','#3fa7a0,#1f6d68'],['cards','Cards & EMIs','💳','#4f7cf7,#2448b8'],
+ ['subs','Subscriptions','🔁','#e0679b,#a8305f'],['networth','Net Worth','📈','#47b27a,#23764a'],['safety','Safety Net','🛟','#f0a33a,#b8650f'],
+ ['gold','Gold','🪙','#f2cf63,#b8902a'],['chits','Chits','🧾','#9aa5b8,#5d6779'],['goals','Goals','🎯','#ff6b6b,#b83636'],
+ ['bizrep','Biz vs Personal','🏢','#5c86a8,#2f5372'],['compliance','Compliance','🗂','#8f7cc9,#5a4693'],['zakat','Zakat','🌙','#2f9e8f,#155f55'],
+ ['calendar','Cash-Flow','📅','#f5f5f7,#c9c9d1'],['vacation','Vacations','✈️','#56b6f2,#1f7fc0'],['garage','Garage','🚗','#7c8a99,#47525e'],
+ ['renewals','Renewals','🔔','#ffb347,#d9781f'],['lifestyle','Spending','🛍','#c56cf0,#8a2fbf'],['cardvault','Card Vault','🔐','#2c2c34,#121216'],
+ ['loginvault','Login Vault','🔑','#3a3a46,#18181e'],['docvault','Documents','🪪','#4aa3a2,#1f6463'],
+ ['@backup','Backup','💾','#6c7a89,#3b4652'],['@lock','App Lock','🔒','#55555f,#2a2a31'],['@account','Account','👤','#4a90d9,#235a9c']];
+const HOME_DOCK_DEFAULT=['debts','cards','lifestyle','networth'];
+const HOME_WIDGETS=['w_expense','w_people','w_networth','w_owed','w_due','w_alerts'];
+let HOME_EDIT=false;
+function homeLayout(){
+  DB.meta=DB.meta||{};const L=DB.meta.homeLayout||{};const ids=HOME_APPS.map(a=>a[0]);
+  let dock=(L.dock||HOME_DOCK_DEFAULT).filter(id=>ids.includes(id)).slice(0,5);
+  let apps=(L.apps||[]).filter(id=>ids.includes(id)&&!dock.includes(id));
+  ids.forEach(id=>{if(!dock.includes(id)&&!apps.includes(id))apps.push(id);});
+  let widgets=(L.widgets||[]).filter(w=>HOME_WIDGETS.includes(w));HOME_WIDGETS.forEach(w=>{if(!widgets.includes(w))widgets.push(w);});
+  return {apps,dock,widgets};
+}
+function homeBadges(){
+  const b={};
+  const cardsDue=(DB.cards||[]).filter(c=>{const x=currentBill(c);const d=x&&billOut(x)>0?daysTo(x.due):null;return d!=null&&d<=5;}).length;if(cardsDue)b.cards=cardsDue;
+  const ren=(DB.renewals||[]).filter(r=>{const d=r.expiry?daysTo(r.expiry):null;return d!=null&&d<=30;}).length;if(ren)b.renewals=ren;
+  const subs=(DB.subs||[]).filter(s=>s.freq!=='payg'&&subDays(s)<=3).length;if(subs)b.subs=subs;
+  const owe=(DB.people||[]).filter(p=>pNet(p)!==0).length;if(owe)b.debts=owe;
+  if(VAULT&&VAULT.docs){const ex=VAULT.docs.filter(d=>d.expiry&&daysTo(d.expiry)<=60).length;if(ex)b.docvault=ex;}
+  return b;
+}
+function homeAlerts(){
+  const out=nudges().slice();
+  const lastBk=DB.meta&&DB.meta.lastBackup;const bkDays=lastBk?-daysTo(lastBk.slice(0,10)):null;
+  if(!lastBk||bkDays>14)out.push(lastBk?`Last backup was ${bkDays} days ago — tap Backup to save a copy.`:'You haven\'t saved a backup yet — tap Backup to save a copy.');
+  return out;
+}
+function homeIcon(id,badges,inDock){
+  const a=HOME_APPS.find(x=>x[0]===id);if(!a)return '';const [c1,c2]=a[3].split(',');
+  return `<div class="hb-app" data-id="${id}"><div class="hb-ico" style="background:linear-gradient(160deg,${c1},${c2})"><span>${a[2]}</span>${badges[id]?`<b class="hb-badge">${badges[id]>9?'9+':badges[id]}</b>`:''}</div>${inDock?'':`<div class="hb-lbl">${a[1]}</div>`}</div>`;
+}
+function homeWidget(w,m){
+  const due=upcoming().filter(p=>p.due<=7),dueAmt=sumBy(due,p=>p.amount),alerts=homeAlerts();
+  const W={
+    w_expense:`<div class="hb-qa">🧾</div><div class="hb-wt">Add<br>expense</div>`,
+    w_people:`<div class="hb-qa">🤝</div><div class="hb-wt">Gave / got<br>money</div>`,
+    w_networth:`<div class="hb-wl">▲ Net worth</div><div class="hb-wv">${fmtL(m.networth)}</div><div class="hb-ws">Health ${healthScore().score}/100</div>`,
+    w_owed:`<div class="hb-wl">🤝 Owed to you</div><div class="hb-wv">${fmtL(peopleOwed())}</div><div class="hb-ws ${peopleIOwe()>0?'hb-red':''}">${peopleIOwe()>0?'You owe '+fmtL(peopleIOwe()):'You owe nobody'}</div>`,
+    w_due:`<div class="hb-wl">📅 Next 7 days</div><div class="hb-wv">${due.length}</div><div class="hb-ws">${due.length?fmtL(dueAmt)+' due':'Nothing due'}</div>`,
+    w_alerts:`<div class="hb-wl">🔔 Alerts</div><div class="hb-wv">${alerts.length}</div><div class="hb-ws ${alerts.length?'hb-red':''}">${alerts.length?esc0(alerts[0]).slice(0,48):'All clear'}</div>`};
+  return `<div class="hb-w" data-id="${w}">${W[w]||''}</div>`;
+}
+function vHome(){
+  const main=$('#main'),m=M(),L=homeLayout(),badges=homeBadges();
+  const hr=new Date().getHours(),greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening',me=myName();
+  main.innerHTML=`<div class="hb ${HOME_EDIT?'hb-edit':''}">
+    <div class="hb-top"><div><div class="hb-clock" id="hbClock">${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</div>
+      <div class="hb-greet">${greet}${me?', <b>'+esc0(me)+'</b>':''}</div>
+      <div class="hb-date">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
+      ${HOME_EDIT?'<button class="btn sm gold hb-done" onclick="homeEdit(false)">Done</button>':''}</div>
+    <div class="hb-widgets" data-group="widgets">${L.widgets.map(w=>homeWidget(w,m)).join('')}</div>
+    <div class="hb-sec">ALL APPS${HOME_EDIT?'':' <span>· hold an icon to rearrange</span>'}</div>
+    <div class="hb-grid" data-group="apps">${L.apps.map(id=>homeIcon(id,badges)).join('')}</div>
+    <div class="hb-dock" data-group="dock">${L.dock.map(id=>homeIcon(id,badges,true)).join('')}</div>
+  </div>`;
+  homeBind(main.querySelector('.hb'));
+}
+function homeEdit(on){HOME_EDIT=on;if(on&&navigator.vibrate)try{navigator.vibrate(12);}catch(e){}render();}
+function homeOpen(id){
+  if(id==='@backup')return openBackup();if(id==='@lock')return appLockSettings();if(id==='@account')return Cloud.openPanel();
+  if(id==='w_expense')return addExpense();if(id==='w_people'||id==='w_owed')return go('debts');
+  if(id==='w_networth')return go('networth');if(id==='w_due')return go('calendar');
+  if(id==='w_alerts'){const a=homeAlerts();return modal('Alerts',a.length?a.map(t=>`<div class="insight" style="margin:0 0 10px"><div class="n">!</div><div><p style="margin:0">${t}</p></div></div>`).join(''):'<div class="empty">All clear.</div>');}
+  go(id);
+}
+function homeSaveOrder(root){
+  const ids=g=>[...root.querySelectorAll(`[data-group="${g}"] > [data-id]`)].map(e=>e.dataset.id);
+  DB.meta=DB.meta||{};DB.meta.homeLayout={apps:ids('apps'),dock:ids('dock'),widgets:ids('widgets')};save();
+}
+function homeBind(root){
+  let press=null,drag=null,suppressClick=false;
+  const itemOf=t=>t&&t.closest&&t.closest('.hb-app,.hb-w');
+  root.addEventListener('click',e=>{const it=itemOf(e.target);if(!it)return;if(suppressClick||HOME_EDIT){e.preventDefault();suppressClick=false;return;}homeOpen(it.dataset.id);});
+  root.addEventListener('pointerdown',e=>{
+    const it=itemOf(e.target);if(!it||e.button>0)return;
+    if(HOME_EDIT){startDrag(it,e);return;}
+    press={it,x:e.clientX,y:e.clientY,t:setTimeout(()=>{suppressClick=true;press=null;homeEdit(true);},480)};
+  });
+  root.addEventListener('pointermove',e=>{
+    if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){clearTimeout(press.t);press=null;}
+    if(drag)moveDrag(e);
+  });
+  const end=()=>{if(press){clearTimeout(press.t);press=null;}if(drag)endDrag();};
+  root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
+  function startDrag(it,e){
+    const r=it.getBoundingClientRect();const ghost=it.cloneNode(true);ghost.classList.add('hb-ghost');
+    Object.assign(ghost.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});document.body.appendChild(ghost);
+    it.classList.add('hb-hole');drag={it,ghost,dx:e.clientX-r.left,dy:e.clientY-r.top,kind:it.classList.contains('hb-w')?'w':'a'};
+    try{root.setPointerCapture(e.pointerId);}catch(_){}
+    e.preventDefault();
+  }
+  function moveDrag(e){
+    const {ghost,it,kind}=drag;ghost.style.left=(e.clientX-drag.dx)+'px';ghost.style.top=(e.clientY-drag.dy)+'px';
+    ghost.style.display='none';const under=document.elementFromPoint(e.clientX,e.clientY);ghost.style.display='';
+    const target=itemOf(under),grp=under&&under.closest&&under.closest('[data-group]');
+    if(!grp||!root.contains(grp))return;
+    const g=grp.dataset.group;if((kind==='w')!==(g==='widgets'))return;           // widgets stay with widgets, apps with apps/dock
+    if(g==='dock'&&it.parentElement!==grp&&grp.children.length>=5)return;         // dock holds five
+    if(target&&target!==it&&target.parentElement===grp){
+      const tr=target.getBoundingClientRect();const after=e.clientX>tr.left+tr.width/2;
+      grp.insertBefore(it,after?target.nextSibling:target);
+    }else if(!target&&it.parentElement!==grp)grp.appendChild(it);
+  }
+  function endDrag(){
+    const {it,ghost}=drag;drag=null;ghost.remove();it.classList.remove('hb-hole');
+    const dockLbl=it.querySelector('.hb-lbl');
+    if(it.parentElement.dataset.group==='dock'&&dockLbl)dockLbl.remove();
+    if(it.parentElement.dataset.group==='apps'&&!dockLbl&&it.classList.contains('hb-app')){const a=HOME_APPS.find(x=>x[0]===it.dataset.id);const l=document.createElement('div');l.className='hb-lbl';l.textContent=a?a[1]:'';it.appendChild(l);}
+    homeSaveOrder(root);
+  }
+}
+setInterval(()=>{const c=document.getElementById('hbClock');if(c)c.textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});},15000);
 
 /* ---- AI ADVISOR ---- */
 function vAdvisor(){
@@ -1695,6 +1854,7 @@ function saveClaim(id){const c=DB.chits.find(x=>x.id===id);const amt=+$('#cla').
 
 /* ---- WHAT'S NEW ---- */
 const CHANGELOG=[
+ {v:'1.24.0',notes:['<b>New home screen</b> — a clock, live widgets and all your apps as icons with a dock. Hold any icon to make them wiggle, then drag to rearrange (into the dock too). Your old home page is now the <b>Summary</b> app.','<b>Documents</b> — keep Aadhaar, PAN, licence, passport and more under Secure Vault. Photos and PDFs are encrypted with your vault PIN before they are saved, and you can share them straight from the app.','<b>Use without an account</b> — on the sign-in screen, choose to keep everything on this phone only. Works offline; move to a cloud account any time.']},
  {v:'1.23.2',notes:['New accounts no longer need approval — sign up and you\'re straight in.']},
  {v:'1.23.0',notes:['<b>Send statement</b> — open any person in Debts &amp; Dues and tap “📤 Send statement”. Atlas FinServ makes a clean image of your full history with them and the balance, ready to share on WhatsApp.']},
  {v:'1.22.0',notes:['<b>Atlas FinServ is now cloud-based.</b> Your data lives in your own secure Atlas FinServ account instead of only on this phone, so it is safe if you lose or change devices. Sign in with your email and password.','New accounts are reviewed before they can be used.','Forgot your password? Tap “Forgot password?” on the sign-in screen and we\'ll email you a code to set a new one.','Your Card and Login Vaults stay encrypted with your PIN — the server only ever stores scrambled data.','Atlas FinServ now needs an internet connection to open.']},
@@ -2517,13 +2677,14 @@ function _forgotVaultPin(){
   modal('Forgot vault PIN',`
     <p class="muted" style="font-size:13px;line-height:1.6;margin-bottom:20px">
       Your vault is AES-encrypted with your PIN. Without the PIN, the data cannot be decrypted — this is by design.<br><br>
-      <b style="color:var(--gold2)">Resetting</b> clears the encrypted data so you can create a new PIN and start fresh.
+      <b style="color:var(--gold2)">Resetting</b> clears the encrypted data — saved cards, logins and documents — so you can create a new PIN and start fresh.
     </p>
     <button class="btn danger" style="width:100%" onclick="_doResetVault()">Reset vault &amp; start fresh</button>
     <button class="btn" style="width:100%;margin-top:10px" onclick="closeModal()">Cancel — try PIN again</button>`);
 }
 function _doResetVault(){
-  DB.vaultEnc=null;VAULT={cards:[],logins:[]};MASTER_KEY=null;save();closeModal();render();toast('Vault reset — set a new PIN to get started');
+  Docs.clearAll().catch(()=>{});
+  DB.vaultEnc=null;VAULT={cards:[],logins:[],docs:[]};MASTER_KEY=null;save();closeModal();render();toast('Vault reset — set a new PIN to get started');
 }
 async function doUnlock(){
   const pw=npVal('vault');
@@ -2756,6 +2917,7 @@ function closeModal(){$('#modalBg').classList.remove('on');}
    Close only via the × button (or the Android back gesture, handled in popstate). */
 
 function go(v){
+  if(v!=='home')HOME_EDIT=false;
   document.body.dataset.view=v;
   document.querySelectorAll('#nav a[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   render();window.scrollTo(0,0);
@@ -2809,6 +2971,169 @@ function toggleNav(forceClose){const s=$('#side'),sc=$('#scrim');const open=forc
   });
 })();
 
+/* ============================================================
+   DOCUMENTS — Aadhaar, licence, passport… photos/PDFs kept behind the vault PIN.
+   Details (type, number, expiry, a small preview) live encrypted inside the vault;
+   each file is AES-GCM encrypted with the vault key before it is stored —
+   in the account's private Supabase Storage folder, or on this phone (IndexedDB)
+   in phone-only mode. The server only ever holds ciphertext.
+   ============================================================ */
+const DOC_TYPES=[['aadhaar','Aadhaar','🪪'],['pan','PAN card','💳'],['dl','Driving licence','🚗'],['passport','Passport','🛂'],['voter','Voter ID','🗳'],['rc','Vehicle RC','📄'],['insurance','Insurance','🛡'],['other','Other','📁']];
+const docType=k=>DOC_TYPES.find(t=>t[0]===k)||DOC_TYPES[DOC_TYPES.length-1];
+const DOC_MAX_BYTES=12*1024*1024;
+function b64big(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);}
+const Docs=(function(){
+  const BUCKET='documents',IDB='atlasfinserv-docs',STORE='files';
+  const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
+  function idb(){return new Promise((res,rej)=>{const r=indexedDB.open(IDB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+  async function st(mode){const db=await idb();return db.transaction(STORE,mode).objectStore(STORE);}
+  const path=id=>Cloud.uid+'/'+id;
+  function bucket(){const c=Cloud.client;if(!c||!Cloud.uid)throw new Error('Sign in to use documents');return c.storage.from(BUCKET);}
+  function nice(e){const m=(e&&e.message)||String(e);return /bucket not found|not found/i.test(m)?'Document storage isn\'t set up on the server yet':m;}
+  async function put(id,blob){
+    if(Cloud.isLocal){const buf=await blob.arrayBuffer();return req((await st('readwrite')).put(buf,id));}
+    const {error}=await bucket().upload(path(id),blob,{contentType:'application/octet-stream',upsert:true});if(error)throw new Error(nice(error));
+  }
+  async function get(id){
+    if(Cloud.isLocal){const buf=await req((await st('readonly')).get(id));if(!buf)throw new Error('File not found on this phone');return new Blob([buf]);}
+    const {data,error}=await bucket().download(path(id));if(error)throw new Error(nice(error));return data;
+  }
+  async function del(ids){
+    if(!ids.length)return;
+    if(Cloud.isLocal){const s=await st('readwrite');await Promise.all(ids.map(id=>req(s.delete(id))));return;}
+    const {error}=await bucket().remove(ids.map(path));if(error)throw new Error(nice(error));
+  }
+  async function localKeys(){try{return await req((await st('readonly')).getAllKeys());}catch(e){return [];}}
+  async function clearAll(){
+    if(Cloud.isLocal){await req((await st('readwrite')).clear());return;}
+    const {data}=await bucket().list(Cloud.uid,{limit:1000});
+    if(data&&data.length)await bucket().remove(data.map(o=>Cloud.uid+'/'+o.name));
+  }
+  /* backups in phone-only mode carry the (still encrypted) files */
+  async function exportAll(){const out={};for(const k of await localKeys()){const buf=await req((await st('readonly')).get(k));if(buf)out[k]=b64big(buf);}return out;}
+  async function importAll(map){for(const id of Object.keys(map||{}))await put(id,new Blob([unb64(map[id])]));}
+  /* after moving from phone-only to an account, upload the phone's files */
+  async function migrateLocalToCloud(){
+    if(Cloud.isLocal||!Cloud.uid||!window.indexedDB)return;
+    const keys=await localKeys();if(!keys.length)return;
+    for(const k of keys){const buf=await req((await st('readonly')).get(k));await put(k,new Blob([buf]));await req((await st('readwrite')).delete(k));}
+    toast('Documents moved to your account');
+  }
+  return {put,get,del,clearAll,exportAll,importAll,migrateLocalToCloud};
+})();
+async function encBlob(blob){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},MASTER_KEY,await blob.arrayBuffer());return new Blob([iv,ct],{type:'application/octet-stream'});}
+async function decBlob(blob,mime){const u=new Uint8Array(await blob.arrayBuffer());const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},MASTER_KEY,u.slice(12));return new Blob([pt],{type:mime||'application/octet-stream'});}
+function imgToJpeg(file,max,q){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{let w=img.naturalWidth,h=img.naturalHeight;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);cv.toBlob(b=>b?res(b):rej(new Error('Could not read image')),'image/jpeg',q);};img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Could not read image'));};img.src=url;});}
+const blobToDataURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b);});
+
+function vDocVault(){
+  const main=$('#main');
+  if(!MASTER_KEY){main.innerHTML=header('Documents','Aadhaar, licence, passport and more','')+lockScreen('Document Vault');return;}
+  VAULT.docs=VAULT.docs||[];
+  main.innerHTML=header('Documents','Encrypted · '+VAULT.docs.length+' document'+(VAULT.docs.length===1?'':'s'),vaultBar());
+  const add=el('div');add.innerHTML=`<button class="btn gold" onclick="editDoc()">+ Add document</button>`;main.appendChild(add);
+  const g=el('div','grid g2');g.style.marginTop='16px';
+  const today0=new Date().toISOString().slice(0,10);
+  g.innerHTML=[...VAULT.docs].sort((a,b)=>(a.person||'').localeCompare(b.person||'')||(a.type||'').localeCompare(b.type||'')).map(d=>{
+    const t=docType(d.type),days=d.expiry?daysTo(d.expiry):null;
+    const exp=!d.expiry?'':days<0?`<span class="pill" style="background:rgba(217,139,134,.15);color:var(--red)">Expired</span>`:days<=60?`<span class="pill warn">Expires in ${days}d</span>`:`<span class="muted" style="font-size:11.5px">Valid till ${new Date(d.expiry).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span>`;
+    return `<div class="card" style="cursor:pointer;display:flex;gap:14px;align-items:center" onclick="viewDoc('${d.id}')">
+      <div style="width:76px;height:54px;border-radius:8px;flex:none;overflow:hidden;background:var(--bg2);display:grid;place-items:center;font-size:26px;border:1px solid var(--line)">${d.thumb?`<img src="${d.thumb}" style="width:100%;height:100%;object-fit:cover">`:t[2]}</div>
+      <div style="min-width:0;flex:1"><div style="font-weight:600">${t[1]}${d.person?` <span class="muted" style="font-weight:400">· ${esc0(d.person)}</span>`:''}</div>
+      <div class="num muted" style="font-size:12.5px;margin:2px 0">${d.number?esc0(d.number):(d.files||[]).length+' file'+((d.files||[]).length===1?'':'s')}</div>${exp}</div></div>`;}).join('')||'<div class="empty">No documents yet. Add your Aadhaar, PAN, licence or passport. Photos are encrypted with your vault PIN before they are saved.</div>';
+  main.appendChild(g);
+}
+function esc0(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+let _docDraft=null;
+function editDoc(id){
+  const d=id&&(VAULT.docs||[]).find(x=>x.id===id);
+  _docDraft={id:d?d.id:uid(),isNew:!d,keep:d?(d.files||[]).slice():[],removed:[],added:[]};
+  modal(d?'Edit document':'Add document',`
+    <div class="field"><label>Type</label><select id="dt">${DOC_TYPES.map(t=>`<option value="${t[0]}" ${d&&d.type===t[0]?'selected':''}>${t[2]} ${t[1]}</option>`).join('')}</select></div>
+    <div class="field"><label>Whose document</label><input id="dp" value="${esc0(d?d.person:(myName()||''))}" placeholder="e.g. Rizwan"></div>
+    <div class="field"><label>Number (optional)</label><input id="dn" value="${esc0(d?d.number:'')}" placeholder="e.g. 1234 5678 9012"></div>
+    <div class="field"><label>Valid till (optional)</label><input id="de" type="date" value="${d&&d.expiry||''}"></div>
+    <div class="field"><label>Note (optional)</label><input id="dno" value="${esc0(d?d.note:'')}"></div>
+    <label style="margin-top:4px">Photos or PDF</label>
+    <div id="dFiles" style="margin:6px 0 10px"></div>
+    <button class="btn" style="width:100%;margin-bottom:10px" onclick="pickDocFiles()">📷 Add photo or PDF</button>
+    <p id="dMsg" class="muted" style="font-size:12px;min-height:16px;margin:0 0 10px"></p>
+    <button class="btn gold" id="dSave" style="width:100%" onclick="saveDoc()">Save</button>`);
+  drawDocFiles();
+}
+function drawDocFiles(){
+  const D=_docDraft,box=document.getElementById('dFiles');if(!box)return;
+  const rows=D.keep.map((f,i)=>`<div class="list-row"><span>${f.mime==='application/pdf'?'📄':'🖼'} ${esc0(f.name||'File')}</span><button class="btn sm danger" onclick="rmDocFile('keep',${i})">✕</button></div>`)
+    .concat(D.added.map((f,i)=>`<div class="list-row"><span>${f.type==='application/pdf'?'📄':'🖼'} ${esc0(f.name||'Photo')} <span class="pill">new</span></span><button class="btn sm danger" onclick="rmDocFile('added',${i})">✕</button></div>`));
+  box.innerHTML=rows.join('')||'<div class="muted" style="font-size:12.5px">Add the front and back, or a PDF.</div>';
+}
+function rmDocFile(which,i){const D=_docDraft;const [f]=D[which].splice(i,1);if(which==='keep')D.removed.push(f.id);drawDocFiles();}
+function pickDocFiles(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*,application/pdf';inp.multiple=true;
+  inp.onchange=()=>{for(const f of inp.files){if(f.size>DOC_MAX_BYTES*2){toast(f.name+' is too large');continue;}_docDraft.added.push(f);}drawDocFiles();};inp.click();
+}
+async function saveDoc(){
+  const D=_docDraft,msg=t=>{const m=document.getElementById('dMsg');if(m)m.textContent=t;};
+  if(!D.keep.length&&!D.added.length){msg('Add at least one photo or PDF.');return;}
+  if(!MASTER_KEY){msg('Vault locked — unlock it and try again.');return;}
+  const btn=document.getElementById('dSave');if(btn)btn.disabled=true;
+  const uploaded=[];
+  try{
+    let thumb=null;
+    for(const f of D.added){
+      msg('Encrypting and saving '+(uploaded.length+1)+' of '+D.added.length+'…');
+      const isPdf=f.type==='application/pdf';
+      const body=isPdf?f:await imgToJpeg(f,2000,0.85);
+      if(body.size>DOC_MAX_BYTES)throw new Error((f.name||'File')+' is larger than 12 MB');
+      const fid=uid()+uid();
+      await Docs.put(fid,await encBlob(body));
+      uploaded.push({id:fid,mime:isPdf?'application/pdf':'image/jpeg',name:f.name||'Photo',size:body.size});
+      if(!thumb&&!isPdf)thumb=await blobToDataURL(await imgToJpeg(body,240,0.6));
+    }
+    VAULT.docs=VAULT.docs||[];
+    const old=VAULT.docs.find(x=>x.id===D.id);
+    const rec={id:D.id,type:$('#dt').value,person:($('#dp').value||'').trim(),number:($('#dn').value||'').trim(),expiry:$('#de').value||'',note:($('#dno').value||'').trim(),
+      files:D.keep.concat(uploaded),thumb:(old&&old.thumb&&D.keep.length)?old.thumb:thumb,updated:new Date().toISOString()};
+    if(old)Object.assign(old,rec);else VAULT.docs.push(rec);
+    await encryptVault();
+    if(D.removed.length)Docs.del(D.removed).catch(()=>{});
+    closeModal();render();toast('Document saved');
+  }catch(e){
+    if(uploaded.length)Docs.del(uploaded.map(u=>u.id)).catch(()=>{});
+    msg('Not saved: '+(e.message||e));if(btn)btn.disabled=false;
+  }
+}
+const _docUrls=[];
+async function viewDoc(id){
+  const d=(VAULT.docs||[]).find(x=>x.id===id);if(!d)return;const t=docType(d.type);
+  _docUrls.splice(0).forEach(u=>URL.revokeObjectURL(u));
+  modal(t[1]+(d.person?' — '+esc0(d.person):''),`
+    ${d.number?`<div class="list-row"><span class="num">${esc0(d.number)}</span><button class="copybtn" onclick="copyTxt('${esc0(d.number).replace(/'/g,'')}')">⧉ Copy</button></div>`:''}
+    ${d.expiry?`<p class="muted" style="font-size:12.5px;margin:6px 0">Valid till ${new Date(d.expiry).toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}</p>`:''}
+    ${d.note?`<p class="muted" style="font-size:12.5px;margin:6px 0">${esc0(d.note)}</p>`:''}
+    <div id="docView" style="margin:12px 0"><p class="muted" style="font-size:13px">Decrypting…</p></div>
+    <div style="display:flex;gap:8px"><button class="btn" style="flex:1" onclick="editDoc('${d.id}')">Edit</button><button class="btn danger" style="flex:1" onclick="delDoc('${d.id}')">Delete</button></div>`);
+  const box=document.getElementById('docView');const parts=[];
+  for(const f of d.files||[]){
+    try{
+      const blob=await decBlob(await Docs.get(f.id),f.mime);const url=URL.createObjectURL(blob);_docUrls.push(url);
+      window['_docFile_'+f.id]=new File([blob],(t[1]+(d.person?'-'+d.person:'')).replace(/[^A-Za-z0-9]+/g,'-')+(f.mime==='application/pdf'?'.pdf':'.jpg'),{type:f.mime});
+      parts.push(`<div style="margin-bottom:12px">${f.mime==='application/pdf'?`<a href="${url}" target="_blank" class="btn" style="width:100%;justify-content:center">📄 Open PDF</a>`:`<img src="${url}" style="width:100%;border-radius:10px;border:1px solid var(--line2);display:block">`}
+        <div style="display:flex;gap:8px;margin-top:6px"><button class="btn sm" style="flex:1" onclick="shareDocFile('${f.id}')">📤 Share</button><a class="btn sm" style="flex:1;justify-content:center" href="${url}" download="${window['_docFile_'+f.id].name}">⤓ Save</a></div></div>`);
+    }catch(e){parts.push(`<p style="color:var(--red);font-size:12.5px">${esc0(f.name||'File')}: ${esc0(e.message||e)}</p>`);}
+  }
+  if(box)box.innerHTML=parts.join('')||'<p class="muted">No files.</p>';
+}
+async function shareDocFile(fid){const f=window['_docFile_'+fid];if(!f)return;
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:f.name});}catch(e){if(e.name!=='AbortError')toast('Could not share');}}
+  else toast('Sharing isn\'t supported here — use Save');}
+async function delDoc(id){
+  const d=(VAULT.docs||[]).find(x=>x.id===id);if(!d||!confirm('Delete this document and its files?'))return;
+  VAULT.docs=VAULT.docs.filter(x=>x.id!==id);await encryptVault();
+  Docs.del((d.files||[]).map(f=>f.id)).catch(e=>toast('Files not removed: '+(e.message||e)));
+  closeModal();render();toast('Document deleted');
+}
+
 /* backup / restore (vault stays encrypted inside DB.vaultEnc) */
 $('#lockBtn').addEventListener('click',appLockSettings);
 $('#backupBtn').addEventListener('click',openBackup);
@@ -2816,7 +3141,7 @@ function openBackup(){
   const lb=DB.meta&&DB.meta.lastBackup;const bkDays=lb?-daysTo(lb.slice(0,10)):null;
   const freq=DB.meta&&DB.meta.autoBackup||'off';
   modal('Backup &amp; Restore',`
-    <p class="muted" style="font-size:13px;margin-bottom:14px">Your data is stored in your Atlas FinServ cloud account. A JSON backup is an extra copy you keep yourself — the vault stays AES-encrypted inside it. Backups save as <b>atlas-backup.json</b> (same name each time, so it replaces the old one rather than piling up). Restoring a file replaces what's in your account. ${lb?`Last backup ${bkDays===0?'today':bkDays+' day'+(bkDays===1?'':'s')+' ago'}.`:'You haven\'t backed up yet.'}</p>
+    <p class="muted" style="font-size:13px;margin-bottom:14px">${Cloud.isLocal?'Your data is stored <b>only on this phone</b>, so a backup file is your safety net. Backups include your documents, still encrypted.':'Your data is stored in your Atlas FinServ cloud account. A JSON backup is an extra copy you keep yourself (documents stay in your account).'} The vault stays AES-encrypted inside it. Backups save as <b>atlas-backup.json</b> (same name each time, so it replaces the old one rather than piling up). Restoring a file replaces what's ${Cloud.isLocal?'on this phone':'in your account'}. ${lb?`Last backup ${bkDays===0?'today':bkDays+' day'+(bkDays===1?'':'s')+' ago'}.`:'You haven\'t backed up yet.'}</p>
     <button class="btn gold" style="width:100%;margin-bottom:10px" onclick="doBackup()">⤓ Back up now</button>
     <div class="field"><label>Auto-backup reminder &amp; export</label><select id="bkFreq" onchange="setAutoBackup(this.value)">
       <option value="off" ${freq==='off'?'selected':''}>Off</option>
@@ -2826,10 +3151,15 @@ function openBackup(){
     <button class="btn" style="width:100%" onclick="document.getElementById('fileIn').click()">⤒ Restore from file</button>`);
 }
 function setAutoBackup(v){DB.meta=DB.meta||{};DB.meta.autoBackup=v;save();toast(v==='off'?'Auto-backup off':'Auto-backup: '+v);}
-function doBackup(silent){
-  const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='atlas-backup.json';a.click();
+async function doBackup(silent){
+  const out=Object.assign({},DB);
+  if(Cloud.isLocal){try{const docs=await Docs.exportAll();if(Object.keys(docs).length)out.atlasDocs=docs;}catch(e){toast('Documents left out of backup: '+(e.message||e));}}
+  const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
+  const file=new File([blob],'atlas-backup.json',{type:'application/json'});
+  // iPhone home-screen apps handle downloads poorly; the share sheet offers "Save to Files"
+  if(!silent&&/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'Atlas FinServ backup'});}catch(e){if(e&&e.name==='AbortError')return;}
+  }else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='atlas-backup.json';a.click();}
   DB.meta=DB.meta||{};DB.meta.lastBackup=new Date().toISOString();save();
   if(!silent){closeModal();toast('Backup saved');}else{toast('Auto-backup saved');}
 }
@@ -2841,12 +3171,12 @@ function maybeAutoBackup(){
 }
 $('#fileIn').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;const r=new FileReader();
-  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.loans||!d.cards)throw 0;if(!confirm('Replace everything in your account with this backup?'))return;const keep=DB.meta&&DB.meta.cloudRestoreDone;DB=d;upgradeDB();DB.meta.cloudRestoreDone=keep||new Date().toISOString();save();VAULT=null;MASTER_KEY=null;closeModal();render();toast('Restored — unlock vault if needed');}catch(err){toast('Invalid backup file');}};
+  r.onload=async()=>{try{const d=JSON.parse(r.result);if(!d.loans||!d.cards)throw 0;if(!confirm('Replace everything '+(Cloud.isLocal?'on this phone':'in your account')+' with this backup?'))return;const keep=DB.meta&&DB.meta.cloudRestoreDone;const docs=d.atlasDocs;delete d.atlasDocs;if(docs){try{await Docs.importAll(docs);}catch(e2){toast('Documents not restored: '+(e2.message||e2));}}DB=d;upgradeDB();DB.meta.cloudRestoreDone=keep||new Date().toISOString();save();VAULT=null;MASTER_KEY=null;closeModal();render();toast('Restored — unlock vault if needed');}catch(err){toast('Invalid backup file');}};
   r.readAsText(f);e.target.value='';
 });
 
 /* PWA: register service worker + notify user when a new version is ready */
-const APP_VERSION='1.23.2';
+const APP_VERSION='1.24.0';
 let _swWaiting=null;
 function doUpdate(){if(_swWaiting){_swWaiting.postMessage('SKIP_WAITING');}else{location.reload();}}
 function dismissUpdate(){document.getElementById('updateBanner').classList.remove('show');}
@@ -2895,7 +3225,10 @@ const CLOUD_META = 'atlasCloud_v1';      // pre-cloud sync bookkeeping, removed 
 const AUTH_V2 = 'atlasAuthV2';           // user id that signed in through the new flow on this device
 const MIG_STAGE = 'atlasMigStage';       // 'backedup' once the forced backup was taken
 const PW_MIN = 8;
+const LOCAL_KEY = 'atlasLocalDB_v1';     // data of a "this phone only" user (no account)
+const MODE_KEY = 'atlasMode';            // 'local' when this phone uses Atlas FinServ without an account
 
+function lsGetRaw(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 var Cloud = (function () {
   let sb = null, user = null, state = 'off', busy = false, timer = null, lastErr = '', booted = false;
   let ready = false;                      // DB holds this account's cloud data
@@ -2903,6 +3236,7 @@ var Cloud = (function () {
   let legacy = LEGACY_RAW;                // pre-cloud copy still on this device
   let recovering = false;                 // mid password-reset: don't route on SIGNED_IN
   let gateBackupTaken = false;
+  let local = lsGetRaw(MODE_KEY) === 'local';  // phone-only mode: no account, data in LOCAL_KEY
 
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -2949,6 +3283,7 @@ var Cloud = (function () {
   function paint() {
     const look = {
       off:      ['○', 'Signed out', ''],
+      local:    ['📱', 'On this phone only', 'ok'],
       syncing:  ['⟳', 'Saving…',    'sync'],
       ok:       ['☁', 'Saved ' + ago(lastSync), 'ok'],
       dirty:    ['◌', 'Pending…',   'warn'],
@@ -3019,7 +3354,8 @@ var Cloud = (function () {
       <p id="gMsg" class="muted gm"></p>
       <button class="btn gold gw" onclick="Cloud.doAuth('${up ? 'up' : 'in'}')">${up ? 'Create account' : 'Sign in'}</button>
       ${up ? '' : '<p class="glink" onclick="Cloud.scrForgot()">Forgot password?</p>'}
-      <p class="glink" onclick="Cloud.scrAuth('${up ? 'in' : 'up'}')">${up ? 'Already have an account? Sign in' : 'New here? Create an account'}</p>`);
+      <p class="glink" onclick="Cloud.scrAuth('${up ? 'in' : 'up'}')">${up ? 'Already have an account? Sign in' : 'New here? Create an account'}</p>
+      <p class="glink" style="margin-top:14px;color:var(--muted)" onclick="Cloud.scrLocal()">Use without an account (data stays on this phone)</p>`);
   }
   async function doAuth(mode) {
     const email = val('gEmail').trim().toLowerCase(), pw = val('gPass');
@@ -3168,7 +3504,7 @@ var Cloud = (function () {
   async function commit(data) {
     if (!data) return;
     gbusy(true); gmsg('Saving to your account…');
-    DB = JSON.parse(JSON.stringify(data)); normalise();
+    DB = JSON.parse(JSON.stringify(data)); const bundledDocs = DB.atlasDocs; delete DB.atlasDocs; normalise();
     DB.meta.cloudRestoreDone = DB.meta.cloudRestoreDone || new Date().toISOString();
     try {
       const res = _row
@@ -3183,13 +3519,63 @@ var Cloud = (function () {
     wipeLegacy();
     toast('Your data is in the cloud');
     enter();
+    if (bundledDocs) Docs.importAll(bundledDocs).catch(e => toast('Documents not restored: ' + (e.message || e)));
   }
-  function wipeLegacy() { [LS_KEY, CLOUD_META, MIG_STAGE].forEach(lsDel); legacy = null; }
+  function wipeLegacy() { [LS_KEY, CLOUD_META, MIG_STAGE].concat(local ? [] : [LOCAL_KEY]).forEach(lsDel); legacy = null; }
 
   function enter() {
     ready = true; VAULT = null; MASTER_KEY = null;
     setState('ok'); ungate();
     if (typeof onDataReady === 'function') onDataReady();
+    Docs.migrateLocalToCloud().catch(() => {});
+  }
+
+  /* ---------- phone-only mode (no account) ---------- */
+  function scrLocal() {
+    const ld = legacyData();
+    gate(`<h3>Use on this phone only</h3>
+      <p class="muted gp">No account and no sign-in. Everything is saved on this phone only and works offline. Nothing is sent to the cloud.</p>
+      <p class="muted gp" style="font-size:12px">If you lose the phone or delete the app, your data is gone unless you have a backup file, so turn on auto-backup in <b>Backup / Restore</b>. You can create an account later and bring your data across.${ld ? `<br><br>Your older data on this phone (${countItems(ld)} items) will be used.` : ''}</p>
+      <p id="gMsg" class="muted gm"></p>
+      <button class="btn gold gw" onclick="Cloud.goLocal()">📱 Use on this phone only</button>
+      <p class="glink" onclick="Cloud.scrAuth('in')">Back to sign in</p>`);
+  }
+  function goLocal() {
+    const data = legacyData() || seed();
+    DB = JSON.parse(JSON.stringify(data)); normalise();
+    if (!writeLocal()) return gmsg('This phone has no room to save Atlas FinServ data. Free up some space and try again.', true);
+    lsSet(MODE_KEY, 'local'); local = true;
+    wipeLegacy();                                  // the old copy now lives under LOCAL_KEY
+    if (sb && user) sb.auth.signOut({ scope: 'local' }).catch(() => {});
+    user = null;
+    startLocal(true);
+  }
+  function writeLocal() {
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(DB)); return localStorage.getItem(LOCAL_KEY) !== null; }
+    catch (e) { return false; }
+  }
+  let _quotaWarned = false;
+  function startLocal(fresh) {
+    if (!fresh) { try { const r = localStorage.getItem(LOCAL_KEY); DB = r ? JSON.parse(r) : seed(); } catch (e) { DB = seed(); } normalise(); }
+    lastSig = sig();
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+    ready = true; VAULT = null; MASTER_KEY = null;
+    setState('local'); ungate();
+    if (fresh) toast('Atlas FinServ is now on this phone only');
+    if (typeof onDataReady === 'function') onDataReady();
+  }
+  function scrLocalPanel() {
+    modal('On this phone only', `
+      <p class="muted" style="font-size:13px;margin-bottom:16px">Atlas FinServ is running without an account. Your data, including documents, is saved only on this phone. Keep a backup file somewhere safe.</p>
+      <button class="btn gold" style="width:100%;margin-bottom:10px" onclick="doBackup()">⤓ Back up now</button>
+      <button class="btn" style="width:100%" onclick="Cloud.switchToCloud()">☁ Move to a cloud account</button>`);
+  }
+  function switchToCloud() {
+    if (!confirm('Create or sign in to an account and move this phone\'s data into it? You\'ll pick "Restore from this device" after signing in.')) return;
+    if (!writeLocal()) return toast('Could not prepare your data — try again');
+    // hand the data to the normal first-sign-in restore step as "this device's copy"
+    lsSet(LS_KEY, JSON.stringify(DB)); lsSet(MIG_STAGE, 'backedup'); lsDel(MODE_KEY);
+    location.reload();
   }
 
   /* ---------- routing ---------- */
@@ -3222,6 +3608,12 @@ var Cloud = (function () {
 
   /* ---------- sync (only after the account's data is loaded) ---------- */
   function touch() {
+    if (local) {
+      if (!ready) return;
+      if (writeLocal()) { _quotaWarned = false; if (state !== 'local') setState('local'); }
+      else if (!_quotaWarned) { _quotaWarned = true; setState('err', 'Phone storage is full'); toast('Not saved — this phone is out of storage'); }
+      return;
+    }
     if (!ready || !user) return;
     const s = sig();
     if (s === lastSig) { if (state === 'dirty') setState('ok'); return; }
@@ -3288,6 +3680,7 @@ var Cloud = (function () {
 
   /* ---------- account panel ---------- */
   function openPanel() {
+    if (local) return scrLocalPanel();
     if (!sb || !user || !ready) return;
     modal('Account', `
       <p class="muted" style="font-size:13px;margin-bottom:6px">Signed in as <b style="color:var(--txt)">${esc(user.email)}</b></p>
@@ -3329,6 +3722,7 @@ var Cloud = (function () {
   /* ---------- boot ---------- */
   function init() {
     if (booted) return; booted = true;
+    if (local) return startLocal(false);
     if (!window.supabase || !window.supabase.createClient) {
       return gate('<h3>Atlas FinServ</h3><p class="muted gp">Atlas FinServ couldn\'t load. Check your internet connection and reopen the app.</p><button class="btn gold gw" onclick="location.reload()">Reload</button>');
     }
@@ -3366,7 +3760,9 @@ var Cloud = (function () {
 
   return { init, touch, push, pull, route, openPanel, doAuth, scrAuth, scrForgot, sendReset, doReset, doNewPassword,
            migBackup, migContinue, restore, restoreFile, syncNow, changePassword, savePassword, signOut, resolve, paint,
-           get state() { return state; }, get ready() { return ready; }, get email() { return user ? user.email : null; } };
+           scrLocal, goLocal, switchToCloud,
+           get state() { return state; }, get ready() { return ready; }, get email() { return user ? user.email : null; },
+           get isLocal() { return local; }, get client() { return sb; }, get uid() { return user ? user.id : null; } };
 })();
 
 /* boot */

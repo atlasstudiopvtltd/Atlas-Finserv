@@ -131,3 +131,17 @@ begin
   return new;
 end $$;
 update public.profiles set status = 'approved', decided_at = coalesce(decided_at, now()) where status = 'pending';
+
+-- 2026-11-09: Documents — private Storage bucket; each account reaches only its own
+-- folder (<user id>/...). Files are AES-GCM encrypted in the app before upload.
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('documents', 'documents', false, 15728640)
+on conflict (id) do nothing;
+create policy "documents: read own" on storage.objects for select to authenticated
+  using (bucket_id = 'documents' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_approved()));
+create policy "documents: add own" on storage.objects for insert to authenticated
+  with check (bucket_id = 'documents' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_approved()));
+create policy "documents: replace own" on storage.objects for update to authenticated
+  using (bucket_id = 'documents' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_approved()));
+create policy "documents: delete own" on storage.objects for delete to authenticated
+  using (bucket_id = 'documents' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_approved()));

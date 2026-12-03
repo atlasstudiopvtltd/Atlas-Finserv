@@ -1096,11 +1096,10 @@ const impCat=t=>{for(const [c,re] of IMP_CATS)if(re.test(t))return c;return 'Oth
 let IMP_ROWS=[];
 function importStatement(){
   modal('Import statement',`
-    <p class="muted" style="font-size:12.5px;margin-bottom:12px">Pick a bank statement (PDF or CSV) from Files, or paste bank SMS messages. You review everything before it's added. Nothing leaves your phone unless you turn on AI reading.</p>
+    <p class="muted" style="font-size:12.5px;margin-bottom:12px">Pick a bank statement (PDF or CSV) from Files, or paste bank SMS messages. You review everything before it's added. Everything is read on your phone — nothing is uploaded.</p>
     <button class="btn gold" style="width:100%;margin-bottom:10px" onclick="document.getElementById('impFile').click()">📄 Choose statement file</button>
     <input type="file" id="impFile" accept=".pdf,.csv,.txt,application/pdf,text/csv,text/plain" style="display:none" onchange="impFile(this.files[0])">
     <div class="field"><label>…or paste bank SMS / statement text</label><textarea id="impText" rows="4" placeholder="e.g. Rs.450.00 debited from a/c XX1234 on 02-12-26 to SWIGGY"></textarea></div>
-    <label class="list-row" style="cursor:pointer;margin:0 0 10px"><span style="font-size:13px">Use AI to read it<div class="muted" style="font-size:11px">More accurate. Sends the text to Atlas FinServ's AI (cloud accounts only).</div></span><input type="checkbox" id="impAI" ${Cloud.isLocal?'disabled':''} ${DB.meta&&DB.meta.impAI&&!Cloud.isLocal?'checked':''}></label>
     <button class="btn" style="width:100%" onclick="impParse(document.getElementById('impText').value)">Read pasted text</button>
     <div id="impMsg" class="muted" style="font-size:12.5px;margin-top:10px"></div>`);
 }
@@ -1149,11 +1148,7 @@ function impHeuristic(text){
 }
 async function impParse(text){
   const msg=document.getElementById('impMsg');text=(text||'').trim();if(!text){toast('Nothing to read');return;}
-  const useAI=document.getElementById('impAI')&&document.getElementById('impAI').checked;DB.meta=DB.meta||{};DB.meta.impAI=!!useAI;
   let rows=null;
-  if(useAI){if(msg)msg.textContent='AI is reading your statement…';
-    try{const r=await AI.call('parse',{text:text.slice(0,60000)});rows=(r.rows||[]).filter(x=>x&&x.amount>0).map(x=>({date:x.date||new Date().toISOString().slice(0,10),desc:String(x.desc||'Transaction').slice(0,70),amount:+x.amount,dir:x.dir==='in'?'in':'out',cat:x.category}));}
-    catch(e){if(msg)msg.textContent='AI unavailable ('+(e.message||e)+') — using the built-in reader.';}}
   if(!rows)rows=impHeuristic(text);
   const have=new Set((DB.expenses||[]).map(e=>e.date+'|'+e.amount+'|'+(e.note||'')));
   IMP_ROWS=rows.map(r=>Object.assign(r,{cat:r.cat||impCat(r.desc),pick:r.dir==='out'&&!have.has(r.date+'|'+r.amount+'|'+r.desc),dup:have.has(r.date+'|'+r.amount+'|'+r.desc)}));
@@ -1175,29 +1170,6 @@ function impSave(){
   pick.forEach(r=>DB.expenses.push({id:uid(),amount:r.amount,category:r.cat,method:'Bank',scope:'personal',date:r.date,note:r.desc,src:'import'}));
   save();closeModal();render();toast(`Added ${pick.length} expenses`);
 }
-/* ---- AI (Claude via the Supabase 'ai' function; cloud accounts only) ---- */
-const AI={
-  async call(task,payload){
-    if(Cloud.isLocal||!Cloud.client)throw new Error('AI needs a cloud account');
-    const {data,error}=await Cloud.client.functions.invoke('ai',{body:Object.assign({task},payload||{})});
-    if(error){let m=error.message||String(error);try{const b=await error.context.json();if(b&&b.error)m=b.error;}catch(_){}throw new Error(m);}
-    if(data&&data.error)throw new Error(data.error);return data||{};
-  }
-};
-/* compact money snapshot sent to the AI — totals and names of your own items, no vault data */
-function aiContext(){
-  const m=M(),h=healthScore(),ym=new Date().toISOString().slice(0,7);
-  const byCat={};(DB.expenses||[]).filter(e=>(e.date||'').slice(0,7)===ym).forEach(e=>{byCat[e.category||'Other']=(byCat[e.category||'Other']||0)+e.amount;});
-  return {today:new Date().toISOString().slice(0,10),currency:'INR',monthlyIncome:m.income,monthlyOutflow:m.outflow,surplus:m.surplus,netWorth:m.networth,healthScore:h.score,
-    cashOnHand:DB.plan.startCash||0,cardUtilisation:m.util,
-    loans:(DB.loans||[]).filter(l=>!l.closed).map(l=>({name:l.name,kind:loanKind(l),balance:toINR(l.balance,l.cur),ratePct:l.rate,emi:l.emi||null,dueDate:l.dueDate||null})),
-    cards:(DB.cards||[]).map(c=>({name:c.name,balance:c.balance,limit:c.limit})),
-    emis:(DB.emis||[]).map(e=>({name:e.name,amount:e.amount})),subscriptionsMonthly:m.subOut,
-    goals:(DB.goals||[]).map(g=>({name:g.name,target:g.target,saved:g.saved})),
-    peopleOweMe:peopleOwed(),iOwePeople:peopleIOwe(),
-    spendThisMonthByCategory:byCat,spendAlerts:spendAlerts().map(a=>a.text),budgets:DB.plan.budgets||{},
-    next30DaysDues:upcoming().filter(p=>p.due!=null&&p.due<=30).map(p=>({name:p.name,amount:p.amount,inDays:p.due}))};
-}
 /* category spend running well above the usual (last 3 months' average) */
 function spendAlerts(){
   const now=new Date(),ym=now.toISOString().slice(0,7),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),dom=now.getDate();
@@ -1209,37 +1181,28 @@ function spendAlerts(){
     else if(cur[k]>avg*1.3&&cur[k]-avg>1000)out.push({cat:k,pct:Math.round((cur[k]/avg-1)*100),text:`${k} is already ${Math.round((cur[k]/avg-1)*100)}% above your monthly average.`});});
   return out.sort((a,b)=>b.pct-a.pct);
 }
-let AI_CHAT=[];
+/* free, on-phone monthly review (no AI service, nothing leaves the device) */
+function localReview(){
+  const m=M(),h=healthScore(),now=new Date(),ym=now.toISOString().slice(0,7);
+  const cat={};(DB.expenses||[]).filter(e=>(e.date||'').slice(0,7)===ym).forEach(e=>{cat[e.category||'Other']=(cat[e.category||'Other']||0)+e.amount;});
+  const top=Object.keys(cat).sort((a,b)=>cat[b]-cat[a]).slice(0,3),spent=sumBy(Object.keys(cat),k=>cat[k]);
+  const al=spendAlerts(),loans=[...(DB.loans||[])].filter(l=>!l.closed&&l.rate>0).sort((a,b)=>b.rate-a.rate);
+  const up=upcoming().filter(p=>p.due!=null&&p.due>=0&&p.due<=30);
+  let t=`<b>Where you stand</b><br>Health score <b>${h.score}/100</b>, net worth <b>${fmtL(m.networth)}</b>. Income ${fmt(m.income)}, fixed outflow ${fmt(m.outflow)}, leaving <b>${fmt(m.surplus)}</b> a month${m.surplus<0?' (you are spending more than you earn)':''}.<br><br>`;
+  t+=`<b>Where money went</b><br>${spent?`You logged ${fmt(spent)} this month. Biggest: ${top.map(k=>k+' '+fmt(cat[k])).join(', ')}.`:'No expenses logged yet this month.'}${al.length?'<br>'+al.slice(0,2).map(a=>a.text).join('<br>'):''}<br><br>`;
+  t+=`<b>3 things to do</b><br>`;const acts=[];
+  if(loans[0])acts.push(`Put any spare cash on <b>${esc0(loans[0].name)}</b> (${loans[0].rate}%), your costliest loan.`);
+  if(m.util>30)acts.push(`Bring card use from <b>${m.util}%</b> under 30% to protect your credit score.`);
+  if(up.length)acts.push(`Keep ${fmt(sumBy(up,p=>p.amount))} ready for ${up.length} payment${up.length>1?'s':''} due in 30 days.`);
+  if(m.surplus>0)acts.push(`Move part of your ${fmt(m.surplus)} surplus to goals the day your income arrives.`);
+  if((DB.goals||[]).length===0)acts.push('Set one savings goal, even a small one.');
+  while(acts.length<3)acts.push(['Log your expenses weekly so alerts stay accurate.','Back up your data once a month.','Review subscriptions you no longer use.'][acts.length]);
+  return t+acts.slice(0,3).map((a,i)=>`${i+1}. ${a}`).join('<br>');
+}
 function advAI(main){
-  const c=el('div','card');c.style.marginBottom='16px';
-  if(Cloud.isLocal){c.innerHTML=`<div class="sectit" style="margin:0 0 8px">Ask Atlas AI</div><p class="muted" style="font-size:13px">The AI chat and monthly review need a cloud account (your numbers are read by Claude AI through your account). Phone-only mode keeps everything offline. The insights below still work.</p>`;main.appendChild(c);return;}
-  const ok=DB.meta&&DB.meta.aiOk;
-  if(!ok){c.innerHTML=`<div class="sectit" style="margin:0 0 8px">Ask Atlas AI</div><p class="muted" style="font-size:13px;margin-bottom:12px">Ask anything about your money — “Can I afford a ₹40k phone this month?”, “Which loan should I close first?”. To answer, a summary of your numbers (totals, loans, cards, goals, this month's spending — never your vault) is sent to Claude AI. It isn't stored or used for training.</p><button class="btn gold" onclick="DB.meta.aiOk=1;save();render()">Turn on AI</button>`;main.appendChild(c);return;}
-  c.innerHTML=`<div class="sectit" style="margin:0 0 10px">Ask Atlas AI <small><a style="cursor:pointer" onclick="DB.meta.aiOk=0;AI_CHAT=[];save();render()">turn off</a></small></div>
-    <div id="aiLog" style="max-height:48vh;overflow:auto;margin-bottom:10px">${AI_CHAT.length?AI_CHAT.map(aiBubble).join(''):`<div class="muted" style="font-size:12.5px">Try: ${['Can I afford a ₹40k phone this month?','Which loan should I close first?','Where am I overspending?'].map(q=>`<span class="chip" style="cursor:pointer;margin:4px 4px 0 0;display:inline-block" onclick="aiAsk('${q}')">${q}</span>`).join('')}</div>`}</div>
-    <div style="display:flex;gap:8px"><input id="aiQ" placeholder="Ask about your money…" onkeydown="if(event.key==='Enter')aiAsk()" style="flex:1;min-width:0"><button class="btn gold" onclick="aiAsk()">Ask</button></div>`;
-  main.appendChild(c);
-  // monthly review
-  const ym=new Date().toISOString().slice(0,7),rv=DB.meta.aiReview;const r=el('div','card');r.style.marginBottom='16px';
-  r.innerHTML=`<div class="sectit" style="margin:0 0 10px">Monthly review <small>${new Date().toLocaleDateString('en-IN',{month:'long',year:'numeric'}).toUpperCase()}</small></div>`+
-    (rv&&rv.month===ym?`<div class="ai-md" style="font-size:13.5px;line-height:1.55">${aiMd(rv.text)}</div><button class="btn sm" style="margin-top:10px" onclick="aiReview(true)">Refresh</button>`
-      :`<p class="muted" style="font-size:13px;margin-bottom:10px">A short write-up: what changed, where money leaked, and 3 actions for this month.</p><button class="btn gold sm" onclick="aiReview()">Write my review</button>`);
+  const r=el('div','card');r.style.marginBottom='16px';
+  r.innerHTML=`<div class="sectit" style="margin:0 0 10px">Monthly review <small>${new Date().toLocaleDateString('en-IN',{month:'long',year:'numeric'}).toUpperCase()}</small></div><div style="font-size:13.5px;line-height:1.55">${localReview()}</div>`;
   main.appendChild(r);
-}
-const aiMd=t=>esc0(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*(.+)$/gm,'<b>$1</b>').replace(/^[-•]\s+/gm,'• ').replace(/\n/g,'<br>');
-const aiBubble=x=>`<div style="margin:0 0 10px;${x.r==='u'?'text-align:right':''}"><div style="display:inline-block;max-width:92%;text-align:left;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.5;background:${x.r==='u'?'var(--gold-dim)':'rgba(255,255,255,.05)'}">${x.r==='u'?esc0(x.t):aiMd(x.t)}</div></div>`;
-async function aiAsk(q){
-  const inp=document.getElementById('aiQ');q=(q||(inp&&inp.value)||'').trim();if(!q)return;if(inp)inp.value='';
-  AI_CHAT.push({r:'u',t:q});AI_CHAT.push({r:'a',t:'…thinking'});aiPaint();
-  try{const res=await AI.call('chat',{context:aiContext(),messages:AI_CHAT.slice(0,-1).slice(-12).map(x=>({role:x.r==='u'?'user':'assistant',content:x.t}))});AI_CHAT[AI_CHAT.length-1].t=res.text||'(no answer)';}
-  catch(e){AI_CHAT[AI_CHAT.length-1].t='Sorry — the AI is not available right now ('+(e.message||e)+').';}
-  aiPaint();
-}
-function aiPaint(){const l=document.getElementById('aiLog');if(!l)return;l.innerHTML=AI_CHAT.map(aiBubble).join('');l.scrollTop=l.scrollHeight;}
-async function aiReview(force){
-  toast('Writing your review…');
-  try{const res=await AI.call('review',{context:aiContext()});DB.meta.aiReview={month:new Date().toISOString().slice(0,7),text:res.text||''};save();render();}
-  catch(e){toast('AI not available: '+(e.message||e));}
 }
 /* what-if: extra monthly payment on one loan */
 function payoff(bal,ratePct,pay){const r=ratePct/1200;let m=0,int=0;if(pay<=bal*r)return null;while(bal>0&&m<600){const i=bal*r;int+=i;bal=bal+i-pay;m++;}return {months:m,interest:Math.round(int)};}
@@ -1291,8 +1254,8 @@ async function monthlyReport(){
   if((DB.cards||[]).length){h1('Cards');DB.cards.forEach(c=>row(c.name+(c.limit?'  (limit '+R(c.limit)+')':''),R(c.balance)));}
   const up=upcoming().filter(p=>p.due!=null&&p.due>=0&&p.due<=30).sort((a,b)=>a.due-b.due);if(up.length){h1('Due in the next 30 days');up.forEach(p=>row(p.name+'  - '+(p.due===0?'today':'in '+p.due+' days'),R(p.amount)));}
   if((DB.goals||[]).length){h1('Goals');DB.goals.forEach(g=>row(g.name,R(g.saved)+' of '+R(g.target)+'  ('+Math.min(100,Math.round(g.saved/Math.max(1,g.target)*100))+'%)'));}
-  if(DB.meta&&DB.meta.aiReview&&DB.meta.aiReview.month===ym){h1('AI review');doc.setFont('helvetica','normal');doc.setFontSize(10.5);
-    doc.splitTextToSize(clean(DB.meta.aiReview.text.replace(/\*\*/g,'').replace(/₹/g,'Rs ')),W-2*L).forEach(t=>{page();doc.text(t,L,y);y+=15;});}
+  {h1('Monthly review');doc.setFont('helvetica','normal');doc.setFontSize(10.5);
+    doc.splitTextToSize(clean(localReview().replace(/<br>/g,' ').replace(/<[^>]+>/g,'').replace(/₹/g,'Rs ')),W-2*L).forEach(t=>{page();doc.text(t,L,y);y+=15;});}
   doc.setFontSize(8.5);doc.setTextColor(150,150,150);doc.text('Generated '+now.toLocaleString('en-IN')+' by Atlas FinServ',L,815);
   const blob=doc.output('blob'),name='atlas-report-'+ym+'.pdf',file=new File([blob],name,{type:'application/pdf'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Atlas FinServ report '+mon});return;}catch(e){if(e&&e.name==='AbortError')return;}}
@@ -2462,7 +2425,7 @@ function saveClaim(id){const c=DB.chits.find(x=>x.id===id);const amt=+$('#cla').
 
 /* ---- WHAT'S NEW ---- */
 const CHANGELOG=[
- {v:'1.28.0',notes:['<b>Fewer, smarter apps</b>: Insights (Summary, Details, AI Advisor), Loans + Repayment plan, Recurring (Subscriptions + Renewals) and Vault (Documents, Cards, Logins) are now one icon each with tabs. Biz vs Personal, Compliance and Chits are hidden (turn them back on in Settings).','<b>Ask Atlas AI</b> in the Advisor: chat about your money, plus a monthly review, what-if payoff slider and spending alerts.','<b>Import statement</b>: the new + widget opens Files for a bank PDF/CSV (password-protected PDFs work) or pasted bank SMS; review before adding.','New widgets: Next 3 dues, Cash till salary, Gold loan due, Goal rings, Card use. In edit mode tap S/M/L to resize; choose widgets in Settings.','<b>Due-date notifications</b> (Settings → Notifications), <b>share a live ledger link</b> with a person (with UPI settle-up), <b>budget rollover</b>, <b>Face ID</b> for the vault, and a <b>monthly PDF report</b>.']},
+ {v:'1.28.0',notes:['<b>Fewer, smarter apps</b>: Insights (Summary, Details, AI Advisor), Loans + Repayment plan, Recurring (Subscriptions + Renewals) and Vault (Documents, Cards, Logins) are now one icon each with tabs. Biz vs Personal, Compliance and Chits are hidden (turn them back on in Settings).','The Advisor gets a free on-phone <b>monthly review</b>, a what-if payoff slider and spending alerts.','<b>Import statement</b>: the new + widget opens Files for a bank PDF/CSV (password-protected PDFs work) or pasted bank SMS, read on your phone; review before adding.','New widgets: Next 3 dues, Cash till salary, Gold loan due, Goal rings, Card use. In edit mode tap S/M/L to resize; choose widgets in Settings.','<b>Due-date notifications</b> (Settings → Notifications), <b>share a live ledger link</b> with a person (with UPI settle-up), <b>budget rollover</b>, <b>Face ID</b> for the vault, and a <b>monthly PDF report</b>.']},
  {v:'1.27.3',notes:['Phone layout fixes: nothing spills past the screen edge any more, and the outflow calendar fits neatly in 7 even columns.']},
  {v:'1.27.2',notes:['Cloud accounts no longer auto-download a weekly backup or show backup reminders — your data is already saved in the cloud. You can still turn auto-backup on in Backup.']},
  {v:'1.27.1',notes:['Debts &amp; Dues is now <b>Borrow &amp; Lend</b>.','The Home tile <b>Lent or received</b> is a shortcut: choose lent or received, search a person, enter the amount. You can add a new person right there.']},

@@ -381,15 +381,12 @@ table{display:block;max-width:100%;overflow-x:auto}
     </div>
     <nav class="nav" id="nav">
       <a data-v="home" class="on"><span class="ic">✦</span> Home</a>
-      <a data-v="summary"><span class="ic">✧</span> Summary</a>
-      <a data-v="overview"><span class="ic">◆</span> Overview</a>
-      <a data-v="advisor"><span class="ic">✦</span> AI Advisor</a>
+      <a data-v="summary"><span class="ic">✧</span> Insights</a>
       <div class="sep">Debt</div>
       <a data-v="debts"><span class="ic">⚖</span> Borrow &amp; Lend</a>
       <a data-v="loans"><span class="ic">🏦</span> Loans</a>
-      <a data-v="repay"><span class="ic">↻</span> Repayment Plan</a>
       <a data-v="cards"><span class="ic">▭</span> Cards &amp; EMIs</a>
-      <a data-v="subs"><span class="ic">∞</span> Subscriptions</a>
+      <a data-v="subs"><span class="ic">∞</span> Recurring</a>
       <div class="sep">Wealth</div>
       <a data-v="networth"><span class="ic">▲</span> Net Worth</a>
       <a data-v="safety"><span class="ic">⛨</span> Safety Net</a>
@@ -403,12 +400,9 @@ table{display:block;max-width:100%;overflow-x:auto}
       <div class="sep">Life</div>
       <a data-v="vacation"><span class="ic">✈</span> Vacation Planner</a>
       <a data-v="garage"><span class="ic">⛭</span> Garage</a>
-      <a data-v="renewals"><span class="ic">⟳</span> Renewals</a>
       <a data-v="lifestyle"><span class="ic">◇</span> Spending</a>
       <div class="sep">Secure Vault</div>
-      <a data-v="cardvault"><span class="ic">⊞</span> Card Vault</a>
-      <a data-v="loginvault"><span class="ic">⚿</span> Login Vault</a>
-      <a data-v="docvault"><span class="ic">▣</span> Documents</a>
+      <a data-v="docvault"><span class="ic">▣</span> Vault</a>
       <div class="sep">Data</div>
       <a data-v="settings"><span class="ic">⚙</span> Settings</a>
       <a id="lockBtn"><span class="ic">⚷</span> App Lock</a>
@@ -708,6 +702,7 @@ function render(){
   ({home:vHome,summary:vSummary,overview:vOverview,advisor:vAdvisor,debts:vDebts,loans:vLoans,settings:vSettings,owed:vDebts,statements:vDebts,statement:vDebts,person:vPerson,repay:vRepay,cards:vCards,subs:vSubs,
     networth:vNet,safety:vSafety,gold:vGold,chits:vChits,bizrep:vBizRep,compliance:vComp,zakat:vZakat,renewals:vRenew,goals:vGoals,calendar:vCal,vacation:vVac,garage:vGarage,lifestyle:vLife,
     cardvault:vCardVault,loginvault:vLoginVault,docvault:vDocVault}[view]||vHome)();
+  const hub=hubOf(view);if(hub){const hd=$('#main').querySelector('.head');const tb=document.createElement('div');tb.className='vswitch hubtabs';tb.innerHTML=HUBS[hub].map(t=>`<button class="${t[0]===view?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('');if(hd)hd.after(tb);else $('#main').prepend(tb);}
   // keep wide tables contained (horizontal scroll within their card, never the page)
   $('#main').querySelectorAll('table').forEach(t=>{const p=t.parentElement;if(p&&!p.classList.contains('tscroll')){const w=document.createElement('div');w.className='tscroll';p.insertBefore(w,t);w.appendChild(t);}});
   // animate bars
@@ -919,20 +914,25 @@ const Glass=(function(){
 
 /* ---- HOME (iOS-style springboard: clock, widgets, app grid, dock; long-press to rearrange) ---- */
 const HOME_APPS=[
- ['summary','Summary','✦','#c9a86a,#8a6a2e'],['overview','Overview','📊','#33415c,#1b2236'],['advisor','AI Advisor','🤖','#7b5cff,#4b2fc4'],
- ['debts','Borrow & Lend','⚖️','#d98b5f,#a8532a'],['loans','Loans','🏦','#d4a72c,#7a5c12'],['repay','Repayment','🔄','#3fa7a0,#1f6d68'],['cards','Cards & EMIs','💳','#4f7cf7,#2448b8'],
- ['subs','Subscriptions','🔁','#e0679b,#a8305f'],['networth','Net Worth','📈','#47b27a,#23764a'],['safety','Safety Net','🛟','#f0a33a,#b8650f'],
+ ['summary','Insights','✦','#c9a86a,#8a6a2e'],
+ ['debts','Borrow & Lend','⚖️','#d98b5f,#a8532a'],['loans','Loans','🏦','#d4a72c,#7a5c12'],['cards','Cards & EMIs','💳','#4f7cf7,#2448b8'],
+ ['subs','Recurring','🔁','#e0679b,#a8305f'],['networth','Net Worth','📈','#47b27a,#23764a'],['safety','Safety Net','🛟','#f0a33a,#b8650f'],
  ['gold','Gold','🪙','#f2cf63,#b8902a'],['chits','Chits','🧾','#9aa5b8,#5d6779'],['goals','Goals','🎯','#ff6b6b,#b83636'],
  ['bizrep','Biz vs Personal','🏢','#5c86a8,#2f5372'],['compliance','Compliance','🗂','#8f7cc9,#5a4693'],['zakat','Zakat','🌙','#2f9e8f,#155f55'],
  ['calendar','Cash-Flow','📅','#f5f5f7,#c9c9d1'],['vacation','Vacations','✈️','#56b6f2,#1f7fc0'],['garage','Garage','🚗','#7c8a99,#47525e'],
- ['renewals','Renewals','🔔','#ffb347,#d9781f'],['lifestyle','Spending','🛍','#c56cf0,#8a2fbf'],['cardvault','Card Vault','🔐','#2c2c34,#121216'],
- ['loginvault','Login Vault','🔑','#3a3a46,#18181e'],['docvault','Documents','🪪','#4aa3a2,#1f6463'],
- ['settings','Settings','⚙️','#8e8e93,#48484a'],['@backup','Backup','💾','#6c7a89,#3b4652'],['@lock','App Lock','🔒','#55555f,#2a2a31'],['@account','Account','👤','#4a90d9,#235a9c']];
+ ['lifestyle','Spending','🛍','#c56cf0,#8a2fbf'],['docvault','Vault','🔐','#4aa3a2,#1f6463'],
+ ['settings','Settings','⚙️','#8e8e93,#48484a']];
+/* merged apps: one Home icon, tabs inside */
+const HUBS={summary:[['summary','Summary'],['overview','Details'],['advisor','AI Advisor']],loans:[['loans','Loans'],['repay','Repayment plan']],
+  subs:[['subs','Subscriptions'],['renewals','Renewals']],docvault:[['docvault','Documents'],['cardvault','Cards'],['loginvault','Logins']]};
+const hubOf=v=>Object.keys(HUBS).find(h=>HUBS[h].some(t=>t[0]===v));
+const HOME_HIDE_DEFAULT=['bizrep','compliance','chits'];
 const HOME_DOCK_DEFAULT=['debts','cards','lifestyle','networth'];
 const HOME_WIDGETS=['w_expense','w_people','w_networth','w_owed','w_due','w_alerts'];
 let HOME_EDIT=false;
 function homeLayout(){
-  DB.meta=DB.meta||{};const L=DB.meta.homeLayout||{};const hidden=(L.hidden||[]).filter(h=>h!=='settings');const ids=HOME_APPS.map(a=>a[0]).filter(id=>!hidden.includes(id));
+  DB.meta=DB.meta||{};if(!DB.meta.hubV1){DB.meta.hubV1=1;const hl=DB.meta.homeLayout=DB.meta.homeLayout||{};hl.hidden=[...new Set([...(hl.hidden||[]),...HOME_HIDE_DEFAULT])];}
+  const L=DB.meta.homeLayout||{};const hidden=(L.hidden||[]).filter(h=>h!=='settings');const ids=HOME_APPS.map(a=>a[0]).filter(id=>!hidden.includes(id));
   let dock=(L.dock||HOME_DOCK_DEFAULT).filter(id=>ids.includes(id)).slice(0,5);
   let apps=(L.apps||[]).filter(id=>ids.includes(id)&&!dock.includes(id));
   ids.forEach(id=>{if(!dock.includes(id)&&!apps.includes(id))apps.push(id);});
@@ -942,8 +942,8 @@ function homeLayout(){
 function homeBadges(){
   const b={};
   const cardsDue=(DB.cards||[]).filter(c=>{const x=currentBill(c);const d=x&&billOut(x)>0?daysTo(x.due):null;return d!=null&&d<=5;}).length;if(cardsDue)b.cards=cardsDue;
-  const ren=(DB.renewals||[]).filter(r=>{const d=r.expiry?daysTo(r.expiry):null;return d!=null&&d<=30;}).length;if(ren)b.renewals=ren;
-  const subs=(DB.subs||[]).filter(s=>s.freq!=='payg'&&subDays(s)<=3).length;if(subs)b.subs=subs;
+  const ren=(DB.renewals||[]).filter(r=>{const d=r.expiry?daysTo(r.expiry):null;return d!=null&&d<=30;}).length;if(ren)b.subs=(b.subs||0)+ren;
+  const subs=(DB.subs||[]).filter(s=>s.freq!=='payg'&&subDays(s)<=3).length;if(subs)b.subs=(b.subs||0)+subs;
   const owe=(DB.people||[]).filter(p=>pNet(p)!==0).length;if(owe)b.debts=owe;
   const lnDue=(DB.loans||[]).filter(l=>!l.closed&&l.dueDate&&daysTo(l.dueDate)<=15).length;if(lnDue)b.loans=lnDue;
   if(VAULT&&VAULT.docs){const ex=VAULT.docs.filter(d=>d.expiry&&daysTo(d.expiry)<=60).length;if(ex)b.docvault=ex;}
@@ -3251,7 +3251,7 @@ function closeModal(){$('#modalBg').classList.remove('on');}
 function go(v){
   if(v!=='home')HOME_EDIT=false;
   document.body.dataset.view=v;
-  document.querySelectorAll('#nav a[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  document.querySelectorAll('#nav a[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===(hubOf(v)||v)));
   render();window.scrollTo(0,0);
   if(window.innerWidth<=880)toggleNav(true);
 }

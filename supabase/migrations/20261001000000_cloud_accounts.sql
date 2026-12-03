@@ -146,18 +146,3 @@ create policy "documents: replace own" on storage.objects for update to authenti
 create policy "documents: delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'documents' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_approved()));
 
--- 2026-12-03: due-date push notifications. One row per device that turned them on.
-create table if not exists public.push_subs (
-  id         uuid primary key default gen_random_uuid(),
-  user_id    uuid not null references auth.users(id) on delete cascade,
-  endpoint   text not null unique,
-  sub        jsonb not null,
-  created_at timestamptz not null default now()
-);
-alter table public.push_subs enable row level security;
-create policy "push_subs: own" on public.push_subs for all to authenticated
-  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
--- daily at 09:00 IST (03:30 UTC): pg_cron + pg_net call the push-dues function.
--- select cron.schedule('atlas-push-dues','30 3 * * *', $$select net.http_post(
---   url:='https://jsyneevpqafuveaninxm.supabase.co/functions/v1/push-dues',
---   headers:=jsonb_build_object('x-cron-secret', '<CRON_SECRET>'))$$);

@@ -59,6 +59,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .cdot.err{background:var(--red)}
 .cdot.sync{background:var(--blue);animation:cpulse 1s ease-in-out infinite}
 @keyframes cpulse{0%,100%{opacity:1}50%{opacity:.25}}
+.lbadge{font-size:11px;font-weight:600;margin-left:4px;white-space:nowrap}
 .syncwrap{margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:3px}
 .vtiny{font-size:8px;line-height:1;color:var(--muted);opacity:.7;letter-spacing:.3px}
 .syncpill{font-size:15px;color:var(--muted);cursor:pointer;padding:4px 8px;border-radius:999px;border:1px solid var(--line);line-height:1}
@@ -545,7 +546,7 @@ upgradeDB();
 function save(){try{if(typeof Cloud!=='undefined')Cloud.touch();}catch(e){}return true;}
 function uid(){return 'x'+Math.random().toString(36).slice(2,9);}
 /* ---- INDIVIDUALS LEDGER helpers ---- */
-function pNet(p){return (p.entries||[]).reduce((s,e)=>s+(e.dir==='out'?e.amount:-e.amount),0);} // >0 they owe me · <0 I owe them
+function pNet(p){return (p.entries||[]).filter(e=>e.status!=='refused').reduce((s,e)=>s+(e.dir==='out'?e.amount:-e.amount),0);} // >0 they owe me · <0 I owe them
 function pIOwe(p){return Math.max(0,-pNet(p));}
 function pOwesMe(p){return Math.max(0,pNet(p));}
 function pNetINR(p){return toINR(pNet(p),p.cur);}
@@ -954,7 +955,7 @@ function homeBadges(){
   const cardsDue=(DB.cards||[]).filter(c=>{const x=currentBill(c);const d=x&&billOut(x)>0?daysTo(x.due):null;return d!=null&&d<=5;}).length;if(cardsDue)b.cards=cardsDue;
   const ren=(DB.renewals||[]).filter(r=>{const d=r.expiry?daysTo(r.expiry):null;return d!=null&&d<=30;}).length;if(ren)b.subs=(b.subs||0)+ren;
   const subs=(DB.subs||[]).filter(s=>s.freq!=='payg'&&subDays(s)<=3).length;if(subs)b.subs=(b.subs||0)+subs;
-  const owe=(DB.people||[]).filter(p=>pNet(p)!==0).length;if(owe)b.debts=owe;
+  const owe=(DB.people||[]).filter(p=>pNet(p)!==0).length+ledgerPendingForMe();if(owe)b.debts=owe;
   const lnDue=(DB.loans||[]).filter(l=>!l.closed&&l.dueDate&&daysTo(l.dueDate)<=15).length;if(lnDue)b.loans=lnDue;
   if(VAULT&&VAULT.docs){const ex=VAULT.docs.filter(d=>d.expiry&&daysTo(d.expiry)<=60).length;if(ex)b.docvault=ex;}
   return b;
@@ -1263,6 +1264,127 @@ async function monthlyReport(){
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Atlas FinServ report '+mon});return;}catch(e){if(e&&e.name==='AbortError')return;}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();toast('Report saved');
 }
+/* ---- LINKED LEDGERS (two Atlas accounts; each entry made by one side, the other confirms or refuses) ---- */
+const linkOf=p=>p&&p.link&&p.link.id&&p.link.status!=='unlinked'?p.link:null;
+const linkLive=p=>{const l=linkOf(p);return !!l&&l.status==='active'&&!Cloud.isLocal;};
+const linkName=p=>esc0((p.link&&p.link.other)||p.name);
+function needName(cb){window._nameCb=cb;modal('Your name',`<p class="muted" style="font-size:12.5px;margin-bottom:12px">Shown to the person you link with. Asked only once.</p><div class="field"><label>Your name</label><input id="myNm2" placeholder="e.g. Rizwan"></div><button class="btn gold" style="width:100%" onclick="const n=document.getElementById('myNm2').value.trim();if(!n){toast('Enter your name');return;}DB.profile=DB.profile||{};DB.profile.name=n;save();closeModal();if(window._nameCb)window._nameCb()">Continue</button>`);}
+function joinCapture(){try{const q=new URLSearchParams(location.search),t=q.get('join');if(t&&/^[0-9a-f-]{36}$/i.test(t)){localStorage.setItem('atlasJoin',JSON.stringify({t,from:(q.get('from')||'').slice(0,40)}));history.replaceState(null,'',location.pathname);}}catch(e){}}
+function joinBanner(){try{const j=JSON.parse(localStorage.getItem('atlasJoin')||'null');if(!j)return '';return `<div class="insight" style="margin:0 0 14px;text-align:left"><div class="n">🤝</div><div><h4>${esc0(j.from||'A friend')} invited you</h4><p>Sign in or create a free account to share one live lent &amp; borrowed ledger with them.</p></div></div>`;}catch(e){return '';}}
+async function ledgerEnsureInvite(p){
+  if(linkOf(p))return p.link;
+  const {data,error}=await Cloud.client.from('ledger_links').insert({a_user:Cloud.uid,a_name:myName()||'A friend'}).select('id,token').single();
+  if(error)throw error;
+  p.link={id:data.id,token:data.token,role:'a',status:'pending',other:p.name};save();return p.link;
+}
+const joinUrl=l=>location.origin+'/?join='+l.token+'&from='+encodeURIComponent(myName());
+async function linkAccounts(id){
+  const p=(DB.people||[]).find(x=>x.id===id);if(!p)return;
+  if(Cloud.isLocal){toast('Linking needs a cloud account');return;}
+  if(!myName()){needName(()=>linkAccounts(id));return;}
+  if(linkLive(p)){modal('Linked with '+linkName(p),`<p class="muted" style="font-size:13px;margin-bottom:12px">You and ${linkName(p)} share one ledger. Entries you add show up on their phone for them to confirm or refuse, and the other way round. Entries stay on record either way.</p><button class="btn danger" style="width:100%" onclick="unlinkLedger('${id}')">Unlink</button><p class="muted" style="font-size:11.5px;margin-top:8px">Unlinking keeps every entry, but new ones stop sharing.</p>`);return;}
+  let l;try{l=await ledgerEnsureInvite(p);}catch(e){toast("Live linking isn't switched on yet — the owner needs to run the setup once");return;}
+  const url=joinUrl(l),msg=`Hi ${p.name}, I use Atlas FinServ to keep track of what we lend each other. Link up with me so we both see the same live ledger: ${url}`;
+  modal('Link with '+esc0(p.name),`<p class="muted" style="font-size:12.5px;margin-bottom:12px">Send ${esc0(p.name)} this invite. They sign in (or make a free account), accept, and from then on you share one ledger.<br><br>When you add an entry from your account, they see <b>Confirm / Refuse</b>. You see <b>Confirmed by ${esc0(p.name)}</b> or <b>${esc0(p.name)} refused</b> next to it — the entry stays either way.<br><br>Your earlier history stays private to you; only entries added from now on are shared. To bring over an old balance, add it as one entry.</p>
+    <a class="btn gold" style="display:block;text-align:center;width:100%" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Send on WhatsApp</a>
+    <button class="btn" style="width:100%;margin-top:8px" onclick="navigator.clipboard.writeText(${JSON.stringify(url).replace(/"/g,'&quot;')}).then(()=>toast('Invite link copied'))">Copy invite link</button>`);
+}
+async function unlinkLedger(id){
+  const p=(DB.people||[]).find(x=>x.id===id);if(!p||!p.link)return;if(!confirm('Unlink from '+(p.link.other||p.name)+'? All entries stay.'))return;
+  const {error}=await Cloud.client.rpc('ledger_unlink',{p_link:p.link.id});if(error){toast('Could not unlink');return;}
+  ledgerMarkUnlinked(p);save();closeModal();render();toast('Unlinked');
+}
+function ledgerMarkUnlinked(p){if(p.link)p.link.status='unlinked';(p.entries||[]).forEach(e=>{delete e.sid;delete e.unsynced;});}
+const ledgerAmt=(x,p)=>{const c=cc(x.cur);if(c===cc(p.cur))return +x.amount;const inr=toINR(x.amount,c),r=cc(p.cur)==='INR'?1:fxRate(p.cur);return Math.round(inr/(r||1)*100)/100;};
+async function ledgerPush(p,e){
+  const {error}=await Cloud.client.from('ledger_entries').insert({id:e.sid,link_id:p.link.id,author:Cloud.uid,dir:e.dir==='out'?'gave':'got',amount:e.amount,cur:cc(p.cur),entry_date:e.date||new Date().toISOString().slice(0,10),note:e.note||'',mode:e.mode||'—'});
+  if(error){e.unsynced=true;toast('Saved here — will reach '+(p.link.other||p.name)+' when you are online');}else delete e.unsynced;
+  save();
+}
+let LEDGER_BUSY=false;
+async function ledgerSync(){
+  if(Cloud.isLocal||!Cloud.ready||!Cloud.client||LEDGER_BUSY)return;
+  const linked=(DB.people||[]).filter(linkOf);if(!linked.length)return;
+  LEDGER_BUSY=true;let changed=false;
+  try{
+    const sb=Cloud.client,me=Cloud.uid;
+    for(const p of linked)if(p.link.status==='active')for(const e of (p.entries||[]).filter(x=>x.unsynced&&x.sid)){const {error}=await sb.from('ledger_entries').insert({id:e.sid,link_id:p.link.id,author:me,dir:e.dir==='out'?'gave':'got',amount:e.amount,cur:cc(p.cur),entry_date:e.date,note:e.note||'',mode:e.mode||'—'});if(!error||error.code==='23505'){delete e.unsynced;changed=true;}}
+    const ids=linked.map(p=>p.link.id);
+    const l=await sb.from('ledger_links').select('id,status,a_user,b_user,a_name,b_name').in('id',ids);
+    const en=await sb.from('ledger_entries').select('id,link_id,author,dir,amount,cur,entry_date,note,mode,status').in('link_id',ids);
+    if(l.error||en.error)return;
+    linked.forEach(p=>{
+      const L=l.data.find(x=>x.id===p.link.id);
+      if(!L||L.status==='unlinked'||(L.status==='active'&&(!L.a_user||!L.b_user))){ledgerMarkUnlinked(p);changed=true;return;}
+      if(L.status==='active'&&p.link.status==='pending'){p.link.status='active';changed=true;}
+      const oth=p.link.role==='a'?L.b_name:L.a_name;if(oth&&p.link.other!==oth){p.link.other=oth;changed=true;}
+      if(p.link.status!=='active')return;
+      p.entries=p.entries||[];const have=new Map(p.entries.filter(e=>e.sid).map(e=>[e.sid,e]));
+      en.data.filter(x=>x.link_id===p.link.id).forEach(x=>{
+        const byMe=x.author===me,dir=(x.dir==='gave')===byMe?'out':'in',e=have.get(x.id);
+        if(!e){p.entries.push({id:uid(),sid:x.id,dir,amount:ledgerAmt(x,p),date:x.entry_date,mode:x.mode||'—',note:x.note||'',status:x.status,by:byMe?'me':'them'});changed=true;}
+        else{if(e.status!==x.status){e.status=x.status;changed=true;}have.delete(x.id);}
+        have.delete(x.id);
+      });
+      have.forEach(e=>{if(!e.unsynced){p.entries=p.entries.filter(y=>y!==e);changed=true;}});
+    });
+    if(changed){save();if(['home','debts','person'].includes(document.body.dataset.view))render();}
+  }catch(e){}finally{LEDGER_BUSY=false;}
+}
+async function ledgerDecide(pid,eid,ok){
+  const p=(DB.people||[]).find(x=>x.id===pid),e=p&&(p.entries||[]).find(x=>x.id===eid);if(!e||!e.sid)return;
+  if(!ok&&!confirm('Refuse this entry? It stays on record marked as refused, and '+(p.link.other||p.name)+' will see that.'))return;
+  const {error}=await Cloud.client.rpc('ledger_decide',{p_entry:e.sid,p_status:ok?'confirmed':'refused'});
+  if(error){toast('Could not save your answer: '+(error.message||error));return;}
+  e.status=ok?'confirmed':'refused';save();render();toast(ok?'Confirmed':'Refused');
+}
+const ledgerBadge=(e,p)=>{if(!e.sid)return '';const o=linkName(p);
+  if(e.status==='confirmed')return `<span class="lbadge" style="color:var(--green)">✓ ${e.by==='me'?'Confirmed by '+o:'You confirmed'}</span>`;
+  if(e.status==='refused')return `<span class="lbadge" style="color:var(--red)">✕ ${e.by==='me'?o+' refused':'You refused'}</span>`;
+  return e.by==='me'?`<span class="lbadge" style="color:var(--amber)">⏳ Waiting for ${o}</span>`:`<span class="lbadge" style="color:var(--amber)">Added by ${o}</span>`;};
+const ledgerPendingForMe=()=>sumBy(DB.people||[],p=>(p.entries||[]).filter(e=>e.sid&&e.by==='them'&&e.status==='pending').length);
+async function joinHandle(){
+  let j=null;try{j=JSON.parse(localStorage.getItem('atlasJoin')||'null');}catch(e){}
+  if(!j||Cloud.isLocal||!Cloud.ready||!Cloud.client||window._joinBusy)return;window._joinBusy=true;
+  try{
+    const {data,error}=await Cloud.client.rpc('ledger_preview',{p_token:j.t});const r=data&&data[0];
+    const bad=m=>{localStorage.removeItem('atlasJoin');toast(m);};
+    if(error||!r)return bad('That invite link is not valid any more');
+    if(r.own)return bad("That's your own invite link");
+    if(r.status==='unlinked'||(r.status==='active'&&!r.mine))return bad('That invite was already used');
+    if(r.mine&&(DB.people||[]).some(p=>p.link&&p.link.id===r.id)){localStorage.removeItem('atlasJoin');return;}
+    const nm=r.a_name||j.from||'Your friend',ppl=DB.people||[],guess=ppl.find(p=>(p.name||'').trim().toLowerCase()===nm.trim().toLowerCase());
+    window._join={t:j.t,nm};
+    modal(esc0(nm)+' invited you',`<p class="muted" style="font-size:13px;margin-bottom:12px">Link your lent &amp; borrowed ledgers. ${esc0(nm)} sees only this shared ledger — nothing else in your account. Entries each of you add need the other's <b>Confirm</b> or <b>Refuse</b>, and stay on record either way.</p>
+      <div class="field"><label>Who is ${esc0(nm)} in your list?</label><select id="jnP"><option value="new">New person: ${esc0(nm)}</option>${ppl.map(p=>`<option value="${p.id}" ${guess&&guess.id===p.id?'selected':''}>${esc0(p.name)}</option>`).join('')}</select></div>
+      <button class="btn gold" style="width:100%" onclick="joinAccept()">Accept &amp; link</button>
+      <button class="btn" style="width:100%;margin-top:8px" onclick="localStorage.removeItem('atlasJoin');closeModal()">Not now</button>`);
+  }finally{window._joinBusy=false;}
+}
+async function joinAccept(){
+  const J=window._join;if(!J)return;const sel=document.getElementById('jnP').value;
+  const {data,error}=await Cloud.client.rpc('ledger_accept',{p_token:J.t,p_name:myName()||(Cloud.email||'Friend').split('@')[0]});
+  if(error){toast('Could not link: '+(error.message||error));return;}
+  DB.people=DB.people||[];let p=sel==='new'?null:DB.people.find(x=>x.id===sel);
+  if(!p){p={id:uid(),name:J.nm,relation:'Friend',cur:'INR',entries:[]};DB.people.push(p);}
+  p.link={id:data,role:'b',status:'active',other:J.nm};
+  localStorage.removeItem('atlasJoin');window._join=null;save();closeModal();await ledgerSync();render();toast('Linked with '+J.nm);
+  setTimeout(installPrompt,700);
+}
+/* ---- INSTALL AS AN APP ---- */
+let _bip=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_bip=e;});
+const isStandalone=()=>{try{return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(e){return false;}};
+async function installNow(){if(!_bip)return;_bip.prompt();try{await _bip.userChoice;}catch(e){}_bip=null;closeModal();}
+function installPrompt(force){
+  if(isStandalone()){if(force)toast('Already installed');return;}
+  if(!force&&localStorage.getItem('atlasInstallAsked'))return;try{localStorage.setItem('atlasInstallAsked','1');}catch(e){}
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  modal('Install Atlas FinServ',`<p class="muted" style="font-size:13px;margin-bottom:12px">Add it to your Home Screen so it opens like a real app — full screen, quicker, and ready for due-date reminders.</p>`+
+    (_bip?`<button class="btn gold" style="width:100%" onclick="installNow()">Install app</button>`:ios?`<ol style="font-size:13.5px;line-height:1.7;padding-left:20px;margin:0 0 6px"><li>Tap the <b>Share</b> button (square with an arrow) in Safari</li><li>Choose <b>Add to Home Screen</b></li><li>Tap <b>Add</b>, then open Atlas FinServ from your Home Screen and sign in with the same email</li></ol>`:`<p style="font-size:13.5px;line-height:1.6">Open your browser menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>`)+
+    `<button class="btn" style="width:100%;margin-top:10px" onclick="closeModal()">Not now</button>`);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ledgerSync();});
+setInterval(()=>{if(document.visibilityState==='visible')ledgerSync();},45000);
 /* ---- DUE-DATE PUSH NOTIFICATIONS (cloud accounts; server checks dues daily at 9am IST) ---- */
 const VAPID_PUBLIC='BJscN_fL6TaHbptSsqDBVigF8xLTTnGKFTvLWTVuCTq-bltoWUDZVPxA7ScXDytNkdBqu1cBsYcbqQdrr3OXEac';
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -1382,8 +1504,8 @@ function vPerson(){
   const headline=net===0?'All settled':net>0?p.name+' owes you '+fmtC(Math.abs(net),p.cur):'You owe '+p.name+' '+fmtC(Math.abs(net),p.cur);
   main.innerHTML=header(p.name,(p.relation||'Friend')+' · ledger in '+cc(p.cur),`<span class="chip" onclick="go('debts')" style="cursor:pointer">‹ Back</span>`);
   const top=el('div','card');
-  const lent=sumBy((p.entries||[]).filter(e=>e.dir==='out'),e=>e.amount);
-  const got=sumBy((p.entries||[]).filter(e=>e.dir==='in'),e=>e.amount);
+  const lent=sumBy((p.entries||[]).filter(e=>e.dir==='out'&&e.status!=='refused'),e=>e.amount);
+  const got=sumBy((p.entries||[]).filter(e=>e.dir==='in'&&e.status!=='refused'),e=>e.amount);
   top.innerHTML=`<div class="lbl">Net balance</div>
     <div class="kpi sm ${net>0?'val-green':net<0?'val-red':''}">${headline}</div>
     <div class="sub" style="margin-top:8px">You gave ${fmtC(lent,p.cur)} · you received ${fmtC(got,p.cur)}${cc(p.cur)==='INR'?'':' · net ≈ '+fmt(toINR(Math.abs(net),p.cur))+' at 1 '+cc(p.cur)+' = ₹'+fxRate(p.cur)}</div>
@@ -1391,7 +1513,8 @@ function vPerson(){
       <button class="btn sm gold" onclick="addEntry('${p.id}','out')">↑ I gave money</button>
       <button class="btn sm" onclick="addEntry('${p.id}','in')">↓ I got money</button>
       <button class="btn sm" onclick="sendStatement('${p.id}')">📤 Send statement</button>
-      <button class="btn sm" onclick="shareLedger('${p.id}')">🔗 Share live link</button>
+      ${Cloud.isLocal?'':`<button class="btn sm ${linkLive(p)?'':'gold'}" onclick="linkAccounts('${p.id}')">${linkLive(p)?'🔗 Linked with '+linkName(p):linkOf(p)?'🔗 Invite sent':'🔗 Link accounts'}</button>`}
+      <button class="btn sm" onclick="shareLedger('${p.id}')">📄 Share snapshot</button>
       <button class="btn sm" onclick="editPerson('${p.id}')">Edit</button>
       <button class="btn sm danger" onclick="delPerson('${p.id}')">Delete</button>
     </div>`;
@@ -1401,10 +1524,12 @@ function vPerson(){
   const rows=[...(p.entries||[])].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   hist.innerHTML=`<div class="sectit" style="margin:0 0 14px">History</div>`+
     (rows.length?rows.map(e=>{const out=e.dir==='out';
+      const ref=e.status==='refused';
       return `<div class="list-row">
-        <div><div>${out?'You gave':'You received'} ${e.note?'<span class="muted">· '+e.note+'</span>':''}</div>
-        <div class="muted" style="font-size:11px">${e.date?new Date(e.date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''}${e.mode&&e.mode!=='—'?' · '+e.mode:''}</div></div>
-        <span class="num ${out?'val-green':'val-red'}">${out?'+':'−'}${fmtC(e.amount,p.cur)} <button class="btn sm danger" onclick="delEntry('${p.id}','${e.id}')">✕</button></span>
+        <div style="min-width:0"><div ${ref?'style="opacity:.6"':''}>${out?'You gave':'You received'} ${e.note?'<span class="muted">· '+esc0(e.note)+'</span>':''}</div>
+        <div class="muted" style="font-size:11px">${e.date?new Date(e.date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''}${e.mode&&e.mode!=='—'?' · '+e.mode:''} ${ledgerBadge(e,p)}</div>
+        ${e.sid&&e.by==='them'&&e.status==='pending'?`<div style="margin-top:8px;display:flex;gap:8px"><button class="btn sm gold" onclick="ledgerDecide('${p.id}','${e.id}',true)">✓ Confirm</button><button class="btn sm danger" onclick="ledgerDecide('${p.id}','${e.id}',false)">✕ Refuse</button></div>`:''}</div>
+        <span class="num ${out?'val-green':'val-red'}" ${ref?'style="text-decoration:line-through;opacity:.6"':''}>${out?'+':'−'}${fmtC(e.amount,p.cur)} ${e.sid&&!(e.by==='me'&&e.status==='pending')?'':`<button class="btn sm danger" onclick="delEntry('${p.id}','${e.id}')">✕</button>`}</span>
       </div>`;}).join('')
      :'<div class="empty">No transactions yet. Use the buttons above to log money you gave or received.</div>');
   main.appendChild(hist);
@@ -1421,8 +1546,9 @@ async function shareLedger(id){
   const p=(DB.people||[]).find(x=>x.id===id);if(!p)return;
   if(!(p.entries||[]).length){toast('No transactions to share yet');return;}
   if(!myName()){sendStatement(id);return;}
-  const d={from:myName(),to:p.name,cur:p.cur||'INR',at:new Date().toISOString(),upi:(DB.profile&&DB.profile.upi)||'',
-    e:[...p.entries].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(e=>[e.date,e.dir==='out'?'o':'i',e.amount,(e.note||'').slice(0,60)])};
+  let inv='';if(!Cloud.isLocal&&Cloud.ready&&!linkLive(p)){try{inv=(await ledgerEnsureInvite(p)).token;}catch(e){}}
+  const d={inv,from:myName(),to:p.name,cur:p.cur||'INR',at:new Date().toISOString(),upi:(DB.profile&&DB.profile.upi)||'',
+    e:[...p.entries].filter(e=>e.status!=='refused').sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(e=>[e.date,e.dir==='out'?'o':'i',e.amount,(e.note||'').slice(0,60)])};
   // from the friend's side: 'o' = I gave them (they owe me)
   const s=new Blob([JSON.stringify(d)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   const u=new Uint8Array(await new Response(s).arrayBuffer());let t='';u.forEach(c=>t+=String.fromCharCode(c));
@@ -1552,9 +1678,13 @@ function addEntry(id,dir){const p=DB.people.find(x=>x.id===id);if(!p)return;
    <div class="field"><label>Note (optional)</label><input id="ennt" placeholder="what it was for"></div>
    <button class="btn gold" style="width:100%" onclick="saveEntry('${id}','${dir}')">Save</button>`);}
 function saveEntry(id,dir){const p=DB.people.find(x=>x.id===id);if(!p)return;const amt=+$('#enam').value||0;if(amt<=0){toast('Enter an amount');return;}
-  p.entries=p.entries||[];p.entries.push({id:uid(),dir,amount:amt,date:$('#endt').value||new Date().toISOString().slice(0,10),mode:$('#enmd').value||'—',note:($('#ennt').value||'').trim()});
+  p.entries=p.entries||[];const en={id:uid(),dir,amount:amt,date:$('#endt').value||new Date().toISOString().slice(0,10),mode:$('#enmd').value||'—',note:($('#ennt').value||'').trim()};p.entries.push(en);
+  if(linkLive(p)){en.sid=crypto.randomUUID();en.status='pending';en.by='me';ledgerPush(p,en);}
   save();closeModal();render();toast((dir==='out'?'Gave ':'Got ')+fmtC(amt,p.cur));}
-function delEntry(pid,eid){const p=DB.people.find(x=>x.id===pid);if(!p)return;p.entries=(p.entries||[]).filter(e=>e.id!==eid);save();render();}
+function delEntry(pid,eid){const p=DB.people.find(x=>x.id===pid);if(!p)return;const en=(p.entries||[]).find(e=>e.id===eid);
+  if(en&&en.sid){if(en.by!=='me'||en.status!=='pending'){toast('Shared entries stay on record');return;}
+    Cloud.client.from('ledger_entries').delete().eq('id',en.sid).then(({error})=>{if(error){toast('Could not remove — try again');return;}p.entries=p.entries.filter(x=>x.id!==eid);save();render();});return;}
+  p.entries=(p.entries||[]).filter(e=>e.id!==eid);save();render();}
 /* ---- SETTINGS ---- */
 function vSettings(){
   const main=$('#main');DB.meta=DB.meta||{};
@@ -1586,7 +1716,7 @@ function vSettings(){
     row('Import bank statement','PDF · CSV · SMS','importStatement()')+
     row('Backup &amp; restore',DB.meta.lastBackup?'last '+fmtD(DB.meta.lastBackup):'never','openBackup()'));
   sec('About',
-    row('What\'s new','v'+APP_VERSION,'showWhatsNew(true)'));
+    (isStandalone()?'':row('Install on your phone','Home Screen','installPrompt(true)'))+row('What\'s new','v'+APP_VERSION,'showWhatsNew(true)'));
 }
 function setAppHidden(id,hide){
   const L=homeLayout();let h=(DB.meta.homeLayout&&DB.meta.homeLayout.hidden)||[];
@@ -2427,6 +2557,7 @@ function saveClaim(id){const c=DB.chits.find(x=>x.id===id);const amt=+$('#cla').
 
 /* ---- WHAT'S NEW ---- */
 const CHANGELOG=[
+ {v:'1.29.0',notes:['<b>Linked ledgers</b>: link with another Atlas user from their card (Link accounts) and share one lent &amp; borrowed ledger. Entries are added from your own account; the other person taps <b>Confirm</b> or <b>Refuse</b>, and your entry stays with a badge: <i>Confirmed by Jazil</i> or <i>Jazil refused</i>.','People who are not on Atlas get the read-only snapshot with a <b>Sign up for live sharing</b> button, then an offer to install the app.','New: Settings → Install on your phone.']},
  {v:'1.28.1',notes:['The version now shows in tiny text under the cloud icon at the top, and tapping the Atlas logo takes you Home.']},
  {v:'1.28.0',notes:['<b>Fewer, smarter apps</b>: Insights (Summary, Details, AI Advisor), Loans + Repayment plan, Recurring (Subscriptions + Renewals) and Vault (Documents, Cards, Logins) are now one icon each with tabs. Biz vs Personal, Compliance and Chits are hidden (turn them back on in Settings).','The Advisor gets a free on-phone <b>monthly review</b>, a what-if payoff slider and spending alerts.','<b>Import statement</b>: the new + widget opens Files for a bank PDF/CSV (password-protected PDFs work) or pasted bank SMS, read on your phone; review before adding.','New widgets: Next 3 dues, Cash till salary, Gold loan due, Goal rings, Card use. In edit mode tap S/M/L to resize; choose widgets in Settings.','<b>Due-date notifications</b> (Settings → Notifications), <b>share a live ledger link</b> with a person (with UPI settle-up), <b>budget rollover</b>, <b>Face ID</b> for the vault, and a <b>monthly PDF report</b>.']},
  {v:'1.27.3',notes:['Phone layout fixes: nothing spills past the screen edge any more, and the outflow calendar fits neatly in 7 even columns.']},
@@ -3802,7 +3933,7 @@ $('#fileIn').addEventListener('change',e=>{
 });
 
 /* PWA: register service worker + notify user when a new version is ready */
-const APP_VERSION='1.28.1';
+const APP_VERSION='1.29.0';
 let _swWaiting=null;
 function doUpdate(){if(_swWaiting){_swWaiting.postMessage('SKIP_WAITING');}else{location.reload();}}
 function dismissUpdate(){document.getElementById('updateBanner').classList.remove('show');}
@@ -3927,7 +4058,7 @@ var Cloud = (function () {
   function gate(html) {
     let g = document.getElementById('gate');
     if (!g) { g = document.createElement('div'); g.id = 'gate'; document.body.appendChild(g); }
-    g.innerHTML = `<div class="gcard"><div class="logo" style="margin:0 auto 14px">A</div>${html}</div>`;
+    g.innerHTML = `<div class="gcard"><div class="logo" style="margin:0 auto 14px">A</div>${joinBanner()}${html}</div>`;
     document.body.classList.add('gated');
   }
   function ungate() { const g = document.getElementById('gate'); if (g) g.remove(); document.body.classList.remove('gated'); }
@@ -4402,6 +4533,7 @@ function nudges(){
     if(c.ltv>=85)out.push(`${l.name}: loan is ${c.ltv}% of the gold's value — pay some interest or principal to avoid a top-up call.`);});
   // cash-flow danger
   try{const f=cashForecast(60);if(f.low.bal<0)out.push(`Cash dips to ${fmt(f.low.bal)} around ${f.low.date.toLocaleDateString('en-IN',{day:'numeric',month:'short'})} — plan ahead in Cash-Flow.`);}catch(e){}
+  (DB.people||[]).forEach(p=>{const n=(p.entries||[]).filter(e=>e.sid&&e.by==='them'&&e.status==='pending').length;if(n)out.push(`${p.link&&p.link.other||p.name} added ${n} entr${n>1?'ies':'y'} — confirm or refuse in Borrow & Lend.`);});
   // card bill due soon
   const dueCard=DB.cards.map(c=>{const b=currentBill(c);return b&&billOut(b)>0?{name:c.name,d:daysTo(b.due),amt:billOut(b)}:null;}).filter(Boolean).filter(x=>x.d!=null&&x.d<=5).sort((a,b)=>a.d-b.d)[0];
   if(dueCard)out.push(`${dueCard.name} bill ${fmt(dueCard.amt)} due ${dueCard.d<0?Math.abs(dueCard.d)+'d ago':dueCard.d===0?'today':'in '+dueCard.d+'d'}.`);
@@ -4421,7 +4553,7 @@ function nudges(){
   if(DB.goals&&DB.goals.length){if(!last)out.push("You haven't logged any savings yet — even a small amount counts.");else{const d=daysTo(last);if(d!=null&&-d>21)out.push(`No savings logged in ${-d} days — keep the streak going.`);}}
   return out;
 }
-document.body.dataset.view='home';try{const qv=new URLSearchParams(location.search).get('v');if(qv&&/^[a-z]+$/.test(qv))document.body.dataset.view=qv;}catch(e){}
+joinCapture();document.body.dataset.view='home';try{const qv=new URLSearchParams(location.search).get('v');if(qv&&/^[a-z]+$/.test(qv))document.body.dataset.view=qv;}catch(e){}
 var _v=document.getElementById('verLbl');if(_v)_v.textContent='v'+APP_VERSION;var _vt=document.getElementById('verTop');if(_vt)_vt.textContent='v'+APP_VERSION;
 render();
 /* runs each time an account's data has been loaded from the cloud */
@@ -4433,7 +4565,7 @@ function onDataReady(){
   else if(cmpVer(APP_VERSION,DB.meta.lastSeenVersion)>0){DB.meta.lastSeenVersion=APP_VERSION;save();setTimeout(()=>showWhatsNew(false),500);}
   APP_UNLOCKED=false;
   if(DB.meta.pinHash){let u=false;try{u=sessionStorage.getItem('atlasUnlocked')==='1';}catch(e){}if(u)APP_UNLOCKED=true;else showAppLock();}
-  maybeAutoBackup();
+  maybeAutoBackup();ledgerSync();setTimeout(joinHandle,900);
 }
 $('#cloudBtn').addEventListener('click',()=>Cloud.openPanel());
 Cloud.init();

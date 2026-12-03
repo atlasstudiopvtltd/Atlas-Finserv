@@ -1,6 +1,7 @@
 // Daily due-date push notifications. Run once a day by pg_cron (see migration).
 // Reads each subscribed account's saved data, finds dues 2 days out, 1 day out and today,
-// and sends a Web Push. Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, CRON_SECRET.
+// and sends a Web Push. Keys live in the server-only table public.app_secrets
+// (vapid_public_key, vapid_private_key, cron_secret).
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -23,9 +24,11 @@ function dues(db: any) {
 }
 
 Deno.serve(async (req) => {
-  if (req.headers.get("x-cron-secret") !== Deno.env.get("CRON_SECRET")) return new Response("forbidden", { status: 403 });
-  webpush.setVapidDetails("mailto:atlasstudiopvtltd@gmail.com", Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const { data: sec } = await admin.from("app_secrets").select("name,value");
+  const K = Object.fromEntries((sec || []).map((r: any) => [r.name, r.value]));
+  if (!K.cron_secret || req.headers.get("x-cron-secret") !== K.cron_secret) return new Response("forbidden", { status: 403 });
+  webpush.setVapidDetails("mailto:atlasstudiopvtltd@gmail.com", K.vapid_public_key, K.vapid_private_key);
   const { data: subs } = await admin.from("push_subs").select("id,user_id,sub");
   let sent = 0;
   const byUser = new Map<string, any[]>();

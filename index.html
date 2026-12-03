@@ -377,7 +377,7 @@ html:not(.no-glass) .hb-dock{border-color:var(--gl-edge-hi);box-shadow:var(--gl-
       <a data-v="overview"><span class="ic">◆</span> Overview</a>
       <a data-v="advisor"><span class="ic">✦</span> AI Advisor</a>
       <div class="sep">Debt</div>
-      <a data-v="debts"><span class="ic">⚖</span> Debts &amp; Dues</a>
+      <a data-v="debts"><span class="ic">⚖</span> Borrow &amp; Lend</a>
       <a data-v="loans"><span class="ic">🏦</span> Loans</a>
       <a data-v="repay"><span class="ic">↻</span> Repayment Plan</a>
       <a data-v="cards"><span class="ic">▭</span> Cards &amp; EMIs</a>
@@ -761,7 +761,7 @@ function vSummary(){
   main.appendChild(cu);
 
   const lastBk=DB.meta&&DB.meta.lastBackup;const bkDays=lastBk?-daysTo(lastBk.slice(0,10)):null;
-  if(!lastBk||bkDays>14){const bk=el('div','card');bk.style.marginTop='16px';bk.style.borderColor='rgba(217,180,106,.35)';
+  if(Cloud.isLocal&&(!lastBk||bkDays>14)){const bk=el('div','card');bk.style.marginTop='16px';bk.style.borderColor='rgba(217,180,106,.35)';
     bk.innerHTML=`<div class="insight" style="margin:0"><div class="n">⤓</div><div><h4>Back up your data</h4><p>${lastBk?`Last backup was ${bkDays} days ago.`:'You haven\'t backed up yet.'} ${Cloud.isLocal?'Your data is only on this phone — save a backup file somewhere safe.':'Your data is in the cloud — keep an offline copy too, just in case.'}</p></div></div>
       <div style="margin-top:12px"><button class="btn sm gold" onclick="doBackup()">Back up now</button></div>`;
     main.appendChild(bk);}
@@ -912,7 +912,7 @@ const Glass=(function(){
 /* ---- HOME (iOS-style springboard: clock, widgets, app grid, dock; long-press to rearrange) ---- */
 const HOME_APPS=[
  ['summary','Summary','✦','#c9a86a,#8a6a2e'],['overview','Overview','📊','#33415c,#1b2236'],['advisor','AI Advisor','🤖','#7b5cff,#4b2fc4'],
- ['debts','Debts & Dues','⚖️','#d98b5f,#a8532a'],['loans','Loans','🏦','#d4a72c,#7a5c12'],['repay','Repayment','🔄','#3fa7a0,#1f6d68'],['cards','Cards & EMIs','💳','#4f7cf7,#2448b8'],
+ ['debts','Borrow & Lend','⚖️','#d98b5f,#a8532a'],['loans','Loans','🏦','#d4a72c,#7a5c12'],['repay','Repayment','🔄','#3fa7a0,#1f6d68'],['cards','Cards & EMIs','💳','#4f7cf7,#2448b8'],
  ['subs','Subscriptions','🔁','#e0679b,#a8305f'],['networth','Net Worth','📈','#47b27a,#23764a'],['safety','Safety Net','🛟','#f0a33a,#b8650f'],
  ['gold','Gold','🪙','#f2cf63,#b8902a'],['chits','Chits','🧾','#9aa5b8,#5d6779'],['goals','Goals','🎯','#ff6b6b,#b83636'],
  ['bizrep','Biz vs Personal','🏢','#5c86a8,#2f5372'],['compliance','Compliance','🗂','#8f7cc9,#5a4693'],['zakat','Zakat','🌙','#2f9e8f,#155f55'],
@@ -944,7 +944,7 @@ function homeBadges(){
 function homeAlerts(){
   const out=nudges().slice();
   const lastBk=DB.meta&&DB.meta.lastBackup;const bkDays=lastBk?-daysTo(lastBk.slice(0,10)):null;
-  if(!lastBk||bkDays>14)out.push(lastBk?`Last backup was ${bkDays} days ago — tap Backup to save a copy.`:'You haven\'t saved a backup yet — tap Backup to save a copy.');
+  if(Cloud.isLocal&&(!lastBk||bkDays>14))out.push(lastBk?`Last backup was ${bkDays} days ago — tap Backup to save a copy.`:'You haven\'t saved a backup yet — tap Backup to save a copy.');
   return out;
 }
 function homeIcon(id,badges,inDock){
@@ -955,7 +955,7 @@ function homeWidget(w,m){
   const due=upcoming().filter(p=>p.due<=7),dueAmt=sumBy(due,p=>p.amount),alerts=homeAlerts();
   const W={
     w_expense:`<div class="hb-qa">🧾</div><div class="hb-wt">Add<br>expense</div>`,
-    w_people:`<div class="hb-qa">🤝</div><div class="hb-wt">Gave / got<br>money</div>`,
+    w_people:`<div class="hb-qa">🤝</div><div class="hb-wt">Lent or<br>received</div>`,
     w_networth:`<div class="hb-wl">▲ Net worth</div><div class="hb-wv">${fmtL(m.networth)}</div><div class="hb-ws">Health ${healthScore().score}/100</div>`,
     w_owed:`<div class="hb-wl">🤝 Owed to you</div><div class="hb-wv">${fmtL(peopleOwed())}</div><div class="hb-ws ${peopleIOwe()>0?'hb-red':''}">${peopleIOwe()>0?'You owe '+fmtL(peopleIOwe()):'You owe nobody'}</div>`,
     w_due:`<div class="hb-wl">📅 Next 7 days</div><div class="hb-wv">${due.length}</div><div class="hb-ws">${due.length?fmtL(dueAmt)+' due':'Nothing due'}</div>`,
@@ -978,11 +978,30 @@ function vHome(){
   </div>`;
   homeBind(main.querySelector('.hb'));
 }
+/* shortcut: pick lent / received, search a person, then the usual entry form */
+let _qmDir='out';
+function quickMoney(dir){
+  _qmDir=dir||_qmDir;
+  modal('Lent or received',`
+    <div class="vswitch" style="margin:0 0 14px"><button class="${_qmDir==='out'?'on':''}" onclick="quickMoney('out')">↑ I lent / paid</button><button class="${_qmDir==='in'?'on':''}" onclick="quickMoney('in')">↓ I got / received</button></div>
+    <input id="qmQ" type="search" placeholder="Search a person" autocomplete="off" oninput="qmList(this.value)" style="margin-bottom:10px">
+    <div id="qmList"></div>
+    <button class="btn" style="width:100%;margin-top:10px" onclick="qmNew()">+ New person</button>`);
+  qmList('');setTimeout(()=>{const q=document.getElementById('qmQ');if(q)q.focus();},50);
+}
+function qmList(q){
+  q=(q||'').trim().toLowerCase();const box=document.getElementById('qmList');if(!box)return;
+  const ppl=[...(DB.people||[])].filter(p=>!q||(p.name||'').toLowerCase().includes(q)).sort((a,b)=>Math.abs(pNetINR(b))-Math.abs(pNetINR(a)));
+  box.innerHTML=ppl.map(p=>{const n=pNet(p);return `<div class="list-row" style="cursor:pointer" onclick="addEntry('${p.id}','${_qmDir}')"><span>${esc0(p.name)} <span class="muted" style="font-size:12px">· ${esc0(p.relation||'Friend')}</span></span><span class="num ${n>0?'val-green':n<0?'val-red':'muted'}" style="font-size:13px">${n===0?'settled':(n>0?'owes you ':'you owe ')+fmtC(Math.abs(n),p.cur)}</span></div>`;}).join('')
+    ||`<div class="muted" style="font-size:13px;padding:8px 0">${q?'No one called “'+esc0(q)+'”. Add them below.':'No people yet. Add someone below.'}</div>`;
+}
+function qmNew(){const q=(document.getElementById('qmQ')||{}).value||'';addPerson();setTimeout(()=>{const n=document.getElementById('pn');if(n&&q)n.value=q;},30);
+  window._qmAfterAdd=_qmDir;}
 function homeSearch(q){q=(q||'').trim().toLowerCase();document.querySelectorAll('.hb .hb-app').forEach(e=>{const a=HOME_APPS.find(x=>x[0]===e.dataset.id);e.style.display=!q||(a&&a[1].toLowerCase().includes(q))?'':'none';});const w=document.querySelector('.hb-widgets');if(w)w.style.display=q?'none':'';}
 function homeEdit(on){HOME_EDIT=on;if(on&&navigator.vibrate)try{navigator.vibrate(12);}catch(e){}render();}
 function homeOpen(id){
   if(id==='@backup')return openBackup();if(id==='@lock')return appLockSettings();if(id==='@account')return Cloud.openPanel();
-  if(id==='w_expense')return addExpense();if(id==='w_loans')return go('loans');if(id==='w_people'||id==='w_owed')return go('debts');
+  if(id==='w_expense')return addExpense();if(id==='w_loans')return go('loans');if(id==='w_people')return quickMoney('out');if(id==='w_owed')return go('debts');
   if(id==='w_networth')return go('networth');if(id==='w_due')return go('calendar');
   if(id==='w_alerts'){const a=homeAlerts();return modal('Alerts',a.length?a.map(t=>`<div class="insight" style="margin:0 0 10px"><div class="n">!</div><div><p style="margin:0">${t}</p></div></div>`).join(''):'<div class="empty">All clear.</div>');}
   go(id);
@@ -1077,7 +1096,7 @@ function buildInsights(m,h){
   if(m.util>30)out.push({t:'High credit utilisation hurting your score',b:`You're using ${m.util}% of your total credit limit. Bringing it under 30% (pay down ~${fmt(overUtil)}) protects your CIBIL score and lowers interest exposure.`});
   const cost=[...DB.loans].filter(l=>l.rate>0).sort((a,b)=>b.rate-a.rate)[0];
   if(cost)out.push({t:`Attack "${cost.name}" first — it's your costliest debt`,b:`At ${cost.rate}% interest, every month you delay costs ~${fmtC(Math.round(cost.balance*cost.rate/100/12),cost.cur)}. Prioritise this over 0% friend/family loans mathematically (but mind relationships).`});
-  if(m.ff>0)out.push({t:'Keep individual balances visible',b:`You owe ${fmt(m.ff)} across friends &amp; family. Open each person under Debts &amp; Dues to see the running history — small, steady, dated repayments preserve trust better than one large delayed transfer.`});
+  if(m.ff>0)out.push({t:'Keep individual balances visible',b:`You owe ${fmt(m.ff)} across friends &amp; family. Open each person under Borrow &amp; Lend to see the running history — small, steady, dated repayments preserve trust better than one large delayed transfer.`});
   const ef=DB.goals.find(g=>/emergency/i.test(g.name));
   if(ef&&ef.saved<m.outflow*3)out.push({t:'Build the buffer before the dream',b:`Your emergency fund matters more than the rental land right now — debt + no buffer is fragile. Fully fund 3–6 months of outflow (${fmt(m.outflow*6)}) first, then accelerate the investment goal.`});
   if(m.surplus<0)out.push({t:'You are running a monthly deficit',b:`Outflow + goals + repayment exceed income by ${fmt(-m.surplus)}. Trim subscriptions or lower the goal contribution until it turns positive.`});
@@ -1087,7 +1106,7 @@ function buildInsights(m,h){
 /* ---- DEBTS & DUES (banks + individuals) ---- */
 function vDebts(){
   const m=M();const main=$('#main');
-  main.innerHTML=header('Debts &amp; Dues','People you borrow from and lend to · loans are in Loans',`<span class="chip gold" onclick="addPerson()" style="cursor:pointer">+ Person</span> <span class="chip" onclick="fxSettings()" style="cursor:pointer">⇄ Rates</span>`);
+  main.innerHTML=header('Borrow &amp; Lend','People you borrow from and lend to · loans are in Loans',`<span class="chip gold" onclick="addPerson()" style="cursor:pointer">+ Person</span> <span class="chip" onclick="fxSettings()" style="cursor:pointer">⇄ Rates</span>`);
 
   // KPI summary
   const tot=el('div','grid g3');
@@ -1265,7 +1284,8 @@ function addPerson(){modal('Add person',`
   <div class="field"><label>Currency</label><select id="pc">${curOpts('INR')}</select></div>
   <p class="muted" style="font-size:11.5px;margin:-4px 0 12px">Their whole ledger runs in this currency. Totals elsewhere convert to ₹ at your saved rate.</p>
   <button class="btn gold" style="width:100%" onclick="savePerson()">Add</button>`);}
-function savePerson(){const n=($('#pn').value||'').trim();if(!n){toast('Enter a name');return;}const p={id:uid(),name:n,relation:$('#pr').value||'Friend',cur:cc($('#pc').value),entries:[]};DB.people.push(p);save();closeModal();openPerson(p.id);}
+function savePerson(){const n=($('#pn').value||'').trim();if(!n){toast('Enter a name');return;}const p={id:uid(),name:n,relation:$('#pr').value||'Friend',cur:cc($('#pc').value),entries:[]};DB.people.push(p);save();closeModal();
+  if(window._qmAfterAdd){const d=window._qmAfterAdd;window._qmAfterAdd=null;render();addEntry(p.id,d);return;}openPerson(p.id);}
 function editPerson(id){const p=DB.people.find(x=>x.id===id);if(!p)return;modal('Edit person',`
   <div class="field"><label>Name</label><input id="pn" value="${p.name||''}"></div>
   <div class="field"><label>Relationship</label><select id="pr"><option ${/^friend/i.test(p.relation)?'selected':''}>Friend</option><option ${/famil/i.test(p.relation)?'selected':''}>Family</option><option ${/other/i.test(p.relation)?'selected':''}>Other</option></select></div>
@@ -2152,6 +2172,8 @@ function saveClaim(id){const c=DB.chits.find(x=>x.id===id);const amt=+$('#cla').
 
 /* ---- WHAT'S NEW ---- */
 const CHANGELOG=[
+ {v:'1.27.2',notes:['Cloud accounts no longer auto-download a weekly backup or show backup reminders — your data is already saved in the cloud. You can still turn auto-backup on in Backup.']},
+ {v:'1.27.1',notes:['Debts &amp; Dues is now <b>Borrow &amp; Lend</b>.','The Home tile <b>Lent or received</b> is a shortcut: choose lent or received, search a person, enter the amount. You can add a new person right there.']},
  {v:'1.27.0',notes:['<b>Liquid glass everywhere</b>: cards, tiles, buttons, the keypad, pop-up sheets, the top bar and the menu now use a glass material in the same colours, with a gentle press on tap. The Home dock keeps its real refracting glass. One switch in Settings → Appearance turns it all off.']},
  {v:'1.26.0',notes:['<b>Liquid glass dock</b> — the Home dock is now real refracting glass (liquidGL, WebGPU/WebGL), in the same colours as before. Turn it off any time in Settings → Appearance.']},
  {v:'1.25.0',notes:['<b>Loans</b> — a new app for gold, car, home, personal and business loans (moved out of Debts &amp; Dues). Gold loans track the amount, interest rate per month or year, start and due date, what you\'ll pay at the due date with interest, interest so far, gold weight and value (loan-to-value), payments, and photos of the gold.','Alerts when a loan is due within 15 days or overdue, and when a gold loan gets close to the gold\'s value.','<b>Search</b> on every page, and an app search on Home.','Dock icons now show their names.','<b>Settings</b> — your name, choose which apps show on Home, app lock, vault auto-lock, exchange and gold rates, backups.']},
@@ -3440,7 +3462,7 @@ $('#lockBtn').addEventListener('click',appLockSettings);
 $('#backupBtn').addEventListener('click',openBackup);
 function openBackup(){
   const lb=DB.meta&&DB.meta.lastBackup;const bkDays=lb?-daysTo(lb.slice(0,10)):null;
-  const freq=DB.meta&&DB.meta.autoBackup||'off';
+  const freq=bkFreq();
   modal('Backup &amp; Restore',`
     <p class="muted" style="font-size:13px;margin-bottom:14px">${Cloud.isLocal?'Your data is stored <b>only on this phone</b>, so a backup file is your safety net. Backups include your documents, still encrypted.':'Your data is stored in your Atlas FinServ cloud account. A JSON backup is an extra copy you keep yourself (documents stay in your account).'} The vault stays AES-encrypted inside it. Backups save as <b>atlas-backup.json</b> (same name each time, so it replaces the old one rather than piling up). Restoring a file replaces what's ${Cloud.isLocal?'on this phone':'in your account'}. ${lb?`Last backup ${bkDays===0?'today':bkDays+' day'+(bkDays===1?'':'s')+' ago'}.`:'You haven\'t backed up yet.'}</p>
     <button class="btn gold" style="width:100%;margin-bottom:10px" onclick="doBackup()">⤓ Back up now</button>
@@ -3451,7 +3473,9 @@ function openBackup(){
     <p class="muted" style="font-size:11.5px;margin:2px 0 12px">When due, Atlas FinServ auto-downloads a backup file on open.</p>
     <button class="btn" style="width:100%" onclick="document.getElementById('fileIn').click()">⤒ Restore from file</button>`);
 }
-function setAutoBackup(v){DB.meta=DB.meta||{};DB.meta.autoBackup=v;save();toast(v==='off'?'Auto-backup off':'Auto-backup: '+v);}
+// cloud accounts: off unless chosen while signed in to the cloud (older weekly settings came from phone-only days)
+function bkFreq(){const m=DB.meta||{};if(!Cloud.isLocal&&!m.autoBackupCloud)return 'off';return m.autoBackup||'off';}
+function setAutoBackup(v){DB.meta=DB.meta||{};DB.meta.autoBackup=v;if(!Cloud.isLocal)DB.meta.autoBackupCloud=true;save();toast(v==='off'?'Auto-backup off':'Auto-backup: '+v);}
 async function doBackup(silent){
   const out=Object.assign({},DB);
   if(Cloud.isLocal){try{const docs=await Docs.exportAll();if(Object.keys(docs).length)out.atlasDocs=docs;}catch(e){toast('Documents left out of backup: '+(e.message||e));}}
@@ -3465,7 +3489,7 @@ async function doBackup(silent){
   if(!silent){closeModal();toast('Backup saved');}else{toast('Auto-backup saved');}
 }
 function maybeAutoBackup(){
-  const freq=DB.meta&&DB.meta.autoBackup;if(!freq||freq==='off')return;
+  const freq=bkFreq();if(freq==='off')return;
   const lb=DB.meta.lastBackup;const days=lb?-daysTo(lb.slice(0,10)):999;
   const due=freq==='daily'?days>=1:days>=7;
   if(due)setTimeout(()=>doBackup(true),1500);
@@ -3477,7 +3501,7 @@ $('#fileIn').addEventListener('change',e=>{
 });
 
 /* PWA: register service worker + notify user when a new version is ready */
-const APP_VERSION='1.27.0';
+const APP_VERSION='1.27.2';
 let _swWaiting=null;
 function doUpdate(){if(_swWaiting){_swWaiting.postMessage('SKIP_WAITING');}else{location.reload();}}
 function dismissUpdate(){document.getElementById('updateBanner').classList.remove('show');}

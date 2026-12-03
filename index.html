@@ -155,7 +155,7 @@ section.on{display:block}
 
 .lockwrap{max-width:420px;margin:40px auto;text-align:center}
 /* HOME — springboard */
-.hb{position:relative;padding-bottom:120px}
+.hb{position:relative;padding-bottom:140px}
 .hb-top{display:flex;justify-content:space-between;align-items:flex-start;margin:4px 0 22px}
 .hb-clock{font-size:72px;font-weight:200;line-height:1;letter-spacing:-2px;color:#fff}
 .hb-greet{font-size:22px;margin-top:10px;color:var(--txt)}
@@ -176,7 +176,7 @@ section.on{display:block}
 .hb-ico span{font-size:32px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
 .hb-badge{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e5484d;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg)}
 .hb-lbl{font-size:12px;color:var(--txt);text-align:center;line-height:1.2;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hb-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:16px;justify-content:center;min-width:240px;min-height:84px;padding:10px 18px;border-radius:30px;background:rgba(40,40,48,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.hb-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:16px;justify-content:center;min-width:240px;min-height:100px;padding:10px 18px 8px;border-radius:30px;background:rgba(40,40,48,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:0 10px 30px rgba(0,0,0,.4)}
 @media(min-width:881px){.hb-dock{left:calc(50% + 124px)}}
 .hb-edit .hb-app,.hb-edit .hb-w{touch-action:none;animation:hbJiggle .28s ease-in-out infinite alternate}
 .hb-edit .hb-app:nth-child(2n),.hb-edit .hb-w:nth-child(2n){animation-delay:-.14s}
@@ -188,6 +188,15 @@ section.on{display:block}
   .hb-clock{font-size:64px}.hb-widgets{gap:10px}.hb-w{min-height:108px;border-radius:22px;padding:12px}
   .hb-wv{font-size:20px}.hb-wt{font-size:14.5px}.hb-grid{gap:18px 6px}.hb-ico{width:58px;height:58px;border-radius:15px}.hb-ico span{font-size:29px}.hb-dock{gap:12px;padding:9px 14px}
 }
+/* page search */
+.pgsearch{flex-basis:100%;order:3}
+.pgsearch input{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:10px 14px;color:var(--txt);font-size:14px}
+.hb-search{margin:0 0 20px}.hb-search input{max-width:none;border-radius:14px;background:rgba(255,255,255,.07)}
+.hb-dock .hb-lbl{font-size:10.5px;max-width:68px}
+.ln-card .dc-actions{margin-top:12px}
+.st-apps{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px}
+.st-app{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--txt);cursor:pointer;margin:0}
+.st-app input{width:18px;height:18px;accent-color:var(--gold)}
 /* account gate (sign-in / approval / restore) */
 #gate{position:fixed;inset:0;z-index:100001;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px 16px;overflow-y:auto}
 #gate .gcard{max-width:380px;width:100%;margin:auto;text-align:center;background:linear-gradient(160deg,var(--card),var(--bg2));border:1px solid var(--line2);border-radius:22px;padding:28px 22px}
@@ -310,6 +319,7 @@ section.on{display:block}
       <a data-v="advisor"><span class="ic">✦</span> AI Advisor</a>
       <div class="sep">Debt</div>
       <a data-v="debts"><span class="ic">⚖</span> Debts &amp; Dues</a>
+      <a data-v="loans"><span class="ic">🏦</span> Loans</a>
       <a data-v="repay"><span class="ic">↻</span> Repayment Plan</a>
       <a data-v="cards"><span class="ic">▭</span> Cards &amp; EMIs</a>
       <a data-v="subs"><span class="ic">∞</span> Subscriptions</a>
@@ -333,6 +343,7 @@ section.on{display:block}
       <a data-v="loginvault"><span class="ic">⚿</span> Login Vault</a>
       <a data-v="docvault"><span class="ic">▣</span> Documents</a>
       <div class="sep">Data</div>
+      <a data-v="settings"><span class="ic">⚙</span> Settings</a>
       <a id="lockBtn"><span class="ic">⚷</span> App Lock</a>
       <a id="cloudBtn"><span class="ic">☁</span> Account <span class="cdot" id="cloudDot"></span></a>
       <a id="backupBtn"><span class="ic">⤓</span> Backup / Restore</a>
@@ -625,7 +636,7 @@ const M=()=>metrics();
 function render(){
   const view=document.body.dataset.view||'overview';
   const m=$('#main');m.innerHTML='';m.removeAttribute('style');
-  ({home:vHome,summary:vSummary,overview:vOverview,advisor:vAdvisor,debts:vDebts,owed:vDebts,statements:vDebts,statement:vDebts,person:vPerson,repay:vRepay,cards:vCards,subs:vSubs,
+  ({home:vHome,summary:vSummary,overview:vOverview,advisor:vAdvisor,debts:vDebts,loans:vLoans,settings:vSettings,owed:vDebts,statements:vDebts,statement:vDebts,person:vPerson,repay:vRepay,cards:vCards,subs:vSubs,
     networth:vNet,safety:vSafety,gold:vGold,chits:vChits,bizrep:vBizRep,compliance:vComp,zakat:vZakat,renewals:vRenew,goals:vGoals,calendar:vCal,vacation:vVac,garage:vGarage,lifestyle:vLife,
     cardvault:vCardVault,loginvault:vLoginVault,docvault:vDocVault}[view]||vHome)();
   // keep wide tables contained (horizontal scroll within their card, never the page)
@@ -635,7 +646,17 @@ function render(){
 }
 function header(title,sub,chip){
   return `<div class="head"><div><h1>${title}</h1><p>${sub}</p></div>
-    <div class="chips">${chip||''}<span class="chip">${today().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span></div></div>`;
+    <div class="chips">${chip||''}<span class="chip">${today().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span></div>
+    <div class="pgsearch"><input type="search" placeholder="🔍 Search ${title.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&')}" oninput="pageFilter(this.value)" autocomplete="off"></div></div>`;
+}
+/* hide rows / cards on the current page that don't contain the search text */
+function pageFilter(q){
+  q=(q||'').trim().toLowerCase();const main=$('#main');
+  const items=main.querySelectorAll('.list-row, .debtcard, tbody tr, .ln-card, .grid > .card, .insight');
+  let shown=0;
+  items.forEach(e=>{if(e.querySelector('.kpi')||e.closest('.pgsearch'))return;const hit=!q||e.textContent.toLowerCase().includes(q);e.style.display=hit?'':'none';if(hit)shown++;});
+  let n=main.querySelector('.pg-none');
+  if(q&&!shown){if(!n){n=el('div','empty pg-none');main.appendChild(n);}n.textContent='Nothing matches “'+q+'”';}else if(n)n.remove();
 }
 
 /* ---- HOME (motivational landing) ---- */
@@ -792,31 +813,32 @@ function subDays(s){const d=subDate(s);return d!=null?daysUntil(d):30;}
 function upcoming(){
   const a=[...DB.subs.filter(s=>s.freq!=='payg').map(s=>({name:s.name,amount:s.amount,due:subDays(s),date:subDate(s),card:s.card,kind:'Subscription'})),
            ...DB.emis.map(e=>{const dd=e.dueDate?Math.max(0,daysTo(e.dueDate)):(e.due!=null?e.due:5);return {name:e.name,amount:e.amount,due:dd,date:e.dueDate?new Date(e.dueDate):null,card:e.card,kind:'EMI'};}),
-           ...(DB.chits||[]).filter(c=>!chitDone(c)).map(c=>({name:c.name,amount:c.monthly,due:daysUntil(chitNext(c)),card:'',kind:'Chit'}))];
+           ...(DB.chits||[]).filter(c=>!chitDone(c)).map(c=>({name:c.name,amount:c.monthly,due:daysUntil(chitNext(c)),card:'',kind:'Chit'})),
+           ...(DB.loans||[]).filter(l=>!l.closed&&l.dueDate&&daysTo(l.dueDate)>=0).map(l=>{const c=loanCalc(l);return {name:l.name,amount:c.dueTotal!=null?c.dueTotal:c.payNow,due:c.daysLeft,date:new Date(l.dueDate),card:'',kind:'Loan due'};})];
   return a.sort((x,y)=>x.due-y.due);
 }
 
 /* ---- HOME (iOS-style springboard: clock, widgets, app grid, dock; long-press to rearrange) ---- */
 const HOME_APPS=[
  ['summary','Summary','✦','#c9a86a,#8a6a2e'],['overview','Overview','📊','#33415c,#1b2236'],['advisor','AI Advisor','🤖','#7b5cff,#4b2fc4'],
- ['debts','Debts & Dues','⚖️','#d98b5f,#a8532a'],['repay','Repayment','🔄','#3fa7a0,#1f6d68'],['cards','Cards & EMIs','💳','#4f7cf7,#2448b8'],
+ ['debts','Debts & Dues','⚖️','#d98b5f,#a8532a'],['loans','Loans','🏦','#d4a72c,#7a5c12'],['repay','Repayment','🔄','#3fa7a0,#1f6d68'],['cards','Cards & EMIs','💳','#4f7cf7,#2448b8'],
  ['subs','Subscriptions','🔁','#e0679b,#a8305f'],['networth','Net Worth','📈','#47b27a,#23764a'],['safety','Safety Net','🛟','#f0a33a,#b8650f'],
  ['gold','Gold','🪙','#f2cf63,#b8902a'],['chits','Chits','🧾','#9aa5b8,#5d6779'],['goals','Goals','🎯','#ff6b6b,#b83636'],
  ['bizrep','Biz vs Personal','🏢','#5c86a8,#2f5372'],['compliance','Compliance','🗂','#8f7cc9,#5a4693'],['zakat','Zakat','🌙','#2f9e8f,#155f55'],
  ['calendar','Cash-Flow','📅','#f5f5f7,#c9c9d1'],['vacation','Vacations','✈️','#56b6f2,#1f7fc0'],['garage','Garage','🚗','#7c8a99,#47525e'],
  ['renewals','Renewals','🔔','#ffb347,#d9781f'],['lifestyle','Spending','🛍','#c56cf0,#8a2fbf'],['cardvault','Card Vault','🔐','#2c2c34,#121216'],
  ['loginvault','Login Vault','🔑','#3a3a46,#18181e'],['docvault','Documents','🪪','#4aa3a2,#1f6463'],
- ['@backup','Backup','💾','#6c7a89,#3b4652'],['@lock','App Lock','🔒','#55555f,#2a2a31'],['@account','Account','👤','#4a90d9,#235a9c']];
+ ['settings','Settings','⚙️','#8e8e93,#48484a'],['@backup','Backup','💾','#6c7a89,#3b4652'],['@lock','App Lock','🔒','#55555f,#2a2a31'],['@account','Account','👤','#4a90d9,#235a9c']];
 const HOME_DOCK_DEFAULT=['debts','cards','lifestyle','networth'];
 const HOME_WIDGETS=['w_expense','w_people','w_networth','w_owed','w_due','w_alerts'];
 let HOME_EDIT=false;
 function homeLayout(){
-  DB.meta=DB.meta||{};const L=DB.meta.homeLayout||{};const ids=HOME_APPS.map(a=>a[0]);
+  DB.meta=DB.meta||{};const L=DB.meta.homeLayout||{};const hidden=(L.hidden||[]).filter(h=>h!=='settings');const ids=HOME_APPS.map(a=>a[0]).filter(id=>!hidden.includes(id));
   let dock=(L.dock||HOME_DOCK_DEFAULT).filter(id=>ids.includes(id)).slice(0,5);
   let apps=(L.apps||[]).filter(id=>ids.includes(id)&&!dock.includes(id));
   ids.forEach(id=>{if(!dock.includes(id)&&!apps.includes(id))apps.push(id);});
   let widgets=(L.widgets||[]).filter(w=>HOME_WIDGETS.includes(w));HOME_WIDGETS.forEach(w=>{if(!widgets.includes(w))widgets.push(w);});
-  return {apps,dock,widgets};
+  return {apps,dock,widgets,hidden};
 }
 function homeBadges(){
   const b={};
@@ -824,6 +846,7 @@ function homeBadges(){
   const ren=(DB.renewals||[]).filter(r=>{const d=r.expiry?daysTo(r.expiry):null;return d!=null&&d<=30;}).length;if(ren)b.renewals=ren;
   const subs=(DB.subs||[]).filter(s=>s.freq!=='payg'&&subDays(s)<=3).length;if(subs)b.subs=subs;
   const owe=(DB.people||[]).filter(p=>pNet(p)!==0).length;if(owe)b.debts=owe;
+  const lnDue=(DB.loans||[]).filter(l=>!l.closed&&l.dueDate&&daysTo(l.dueDate)<=15).length;if(lnDue)b.loans=lnDue;
   if(VAULT&&VAULT.docs){const ex=VAULT.docs.filter(d=>d.expiry&&daysTo(d.expiry)<=60).length;if(ex)b.docvault=ex;}
   return b;
 }
@@ -835,7 +858,7 @@ function homeAlerts(){
 }
 function homeIcon(id,badges,inDock){
   const a=HOME_APPS.find(x=>x[0]===id);if(!a)return '';const [c1,c2]=a[3].split(',');
-  return `<div class="hb-app" data-id="${id}"><div class="hb-ico" style="background:linear-gradient(160deg,${c1},${c2})"><span>${a[2]}</span>${badges[id]?`<b class="hb-badge">${badges[id]>9?'9+':badges[id]}</b>`:''}</div>${inDock?'':`<div class="hb-lbl">${a[1]}</div>`}</div>`;
+  return `<div class="hb-app" data-id="${id}"><div class="hb-ico" style="background:linear-gradient(160deg,${c1},${c2})"><span>${a[2]}</span>${badges[id]?`<b class="hb-badge">${badges[id]>9?'9+':badges[id]}</b>`:''}</div><div class="hb-lbl">${a[1]}</div></div>`;
 }
 function homeWidget(w,m){
   const due=upcoming().filter(p=>p.due<=7),dueAmt=sumBy(due,p=>p.amount),alerts=homeAlerts();
@@ -857,23 +880,25 @@ function vHome(){
       <div class="hb-date">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
       ${HOME_EDIT?'<button class="btn sm gold hb-done" onclick="homeEdit(false)">Done</button>':''}</div>
     <div class="hb-widgets" data-group="widgets">${L.widgets.map(w=>homeWidget(w,m)).join('')}</div>
+    <div class="pgsearch hb-search"><input type="search" placeholder="🔍 Search apps" oninput="homeSearch(this.value)" onkeydown="if(event.key==='Enter'){const f=document.querySelector('.hb .hb-app:not([style*=none])');if(f)homeOpen(f.dataset.id);}" autocomplete="off"></div>
     <div class="hb-sec">ALL APPS${HOME_EDIT?'':' <span>· hold an icon to rearrange</span>'}</div>
     <div class="hb-grid" data-group="apps">${L.apps.map(id=>homeIcon(id,badges)).join('')}</div>
     <div class="hb-dock" data-group="dock">${L.dock.map(id=>homeIcon(id,badges,true)).join('')}</div>
   </div>`;
   homeBind(main.querySelector('.hb'));
 }
+function homeSearch(q){q=(q||'').trim().toLowerCase();document.querySelectorAll('.hb .hb-app').forEach(e=>{const a=HOME_APPS.find(x=>x[0]===e.dataset.id);e.style.display=!q||(a&&a[1].toLowerCase().includes(q))?'':'none';});const w=document.querySelector('.hb-widgets');if(w)w.style.display=q?'none':'';}
 function homeEdit(on){HOME_EDIT=on;if(on&&navigator.vibrate)try{navigator.vibrate(12);}catch(e){}render();}
 function homeOpen(id){
   if(id==='@backup')return openBackup();if(id==='@lock')return appLockSettings();if(id==='@account')return Cloud.openPanel();
-  if(id==='w_expense')return addExpense();if(id==='w_people'||id==='w_owed')return go('debts');
+  if(id==='w_expense')return addExpense();if(id==='w_loans')return go('loans');if(id==='w_people'||id==='w_owed')return go('debts');
   if(id==='w_networth')return go('networth');if(id==='w_due')return go('calendar');
   if(id==='w_alerts'){const a=homeAlerts();return modal('Alerts',a.length?a.map(t=>`<div class="insight" style="margin:0 0 10px"><div class="n">!</div><div><p style="margin:0">${t}</p></div></div>`).join(''):'<div class="empty">All clear.</div>');}
   go(id);
 }
 function homeSaveOrder(root){
   const ids=g=>[...root.querySelectorAll(`[data-group="${g}"] > [data-id]`)].map(e=>e.dataset.id);
-  DB.meta=DB.meta||{};DB.meta.homeLayout={apps:ids('apps'),dock:ids('dock'),widgets:ids('widgets')};save();
+  DB.meta=DB.meta||{};DB.meta.homeLayout={apps:ids('apps'),dock:ids('dock'),widgets:ids('widgets'),hidden:homeLayout().hidden};save();
 }
 function homeBind(root){
   let press=null,drag=null,suppressClick=false;
@@ -911,9 +936,6 @@ function homeBind(root){
   }
   function endDrag(){
     const {it,ghost}=drag;drag=null;ghost.remove();it.classList.remove('hb-hole');
-    const dockLbl=it.querySelector('.hb-lbl');
-    if(it.parentElement.dataset.group==='dock'&&dockLbl)dockLbl.remove();
-    if(it.parentElement.dataset.group==='apps'&&!dockLbl&&it.classList.contains('hb-app')){const a=HOME_APPS.find(x=>x[0]===it.dataset.id);const l=document.createElement('div');l.className='hb-lbl';l.textContent=a?a[1]:'';it.appendChild(l);}
     homeSaveOrder(root);
   }
 }
@@ -974,11 +996,11 @@ function buildInsights(m,h){
 /* ---- DEBTS & DUES (banks + individuals) ---- */
 function vDebts(){
   const m=M();const main=$('#main');
-  main.innerHTML=header('Debts &amp; Dues','Bank loans &amp; people you borrow / lend with',`<span class="chip" onclick="addLoan()" style="cursor:pointer">+ Bank loan</span> <span class="chip gold" onclick="addPerson()" style="cursor:pointer">+ Person</span> <span class="chip" onclick="fxSettings()" style="cursor:pointer">⇄ Rates</span>`);
+  main.innerHTML=header('Debts &amp; Dues','People you borrow from and lend to · loans are in Loans',`<span class="chip gold" onclick="addPerson()" style="cursor:pointer">+ Person</span> <span class="chip" onclick="fxSettings()" style="cursor:pointer">⇄ Rates</span>`);
 
   // KPI summary
   const tot=el('div','grid g3');
-  tot.innerHTML=kpi('Owe banks',fmtL(m.loanTotal),`${DB.loans.length} loan${DB.loans.length===1?'':'s'}`,'val-red')+
+  tot.innerHTML=kpi('Owe on loans',fmtL(m.loanTotal),`${(DB.loans||[]).filter(l=>!l.closed).length} open · see Loans`,'val-red')+
     kpi('Owe people',fmtL(m.ff),'friends &amp; family','val-amber')+
     kpi('People owe me',fmtL(m.peopleOwe),'lent out','val-green');
   main.appendChild(tot);
@@ -988,45 +1010,11 @@ function vDebts(){
     main.appendChild(n);
   }
 
-  /* ===== SECTION 1 — BANKS ===== */
-  const order=repaymentOrder(DB.plan.method);
-  const banks=el('div','card');banks.style.marginTop='16px';
-  banks.innerHTML=`<div class="sectit" style="margin:0 0 4px">Loans from Banks</div>
-   <div class="muted" style="font-size:12px;margin-bottom:14px">Interest-bearing loans, ordered ${DB.plan.method.toUpperCase()} (costliest first).</div>`+
-   (order.length?`<div class="debttable"><table><thead><tr><th>#</th><th>Loan</th><th>Type</th><th>Rate</th><th>Balance</th><th>Last paid</th><th></th></tr></thead><tbody>
-   ${order.map((l,i)=>`<tr>
-      <td class="num muted">${i+1}</td>
-      <td>${l.name}<div class="muted" style="font-size:11px">${l.lender||''}</div></td>
-      <td><span class="pill ${l.scope==='business'?'biz':'per'}">${l.scope}</span></td>
-      <td class="num ${l.rate>=12?'val-red':''}">${l.rate}%</td>
-      <td class="num">${fmtC(l.balance,l.cur)}${alsoINR(l.balance,l.cur)}</td>
-      <td class="muted" style="font-size:12px">${l.lastPaid?new Date(l.lastPaid).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'—'}</td>
-      <td style="text-align:right"><button class="btn sm" onclick="payLoan('${l.id}')">Record payment</button> ${l.rate>0?`<button class="btn sm" onclick="prepayCalc('${l.id}')">Prepay</button> `:''}<button class="btn sm" onclick="editLoan('${l.id}')">Edit</button> <button class="btn sm danger" onclick="delLoan('${l.id}')">✕</button></td>
-   </tr>`).join('')}
-   </tbody></table></div>
-   <div class="debtcards">
-   ${order.map((l,i)=>`<div class="debtcard">
-      <div class="dc-top">
-        <div class="dc-rank">${i+1}</div>
-        <div class="dc-name"><div class="dc-title">${l.name}</div><div class="dc-lender">${l.lender||''}</div></div>
-        <div class="dc-bal num">${fmtC(l.balance,l.cur)}</div>
-      </div>
-      <div class="dc-meta">
-        <span class="pill ${l.scope==='business'?'biz':'per'}">${l.scope}</span>
-        <span class="dc-rate ${l.rate>=12?'hi':''}">${l.rate}%</span>
-        <span class="dc-last">${l.lastPaid?'Paid '+new Date(l.lastPaid).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'Not paid yet'}</span>
-        ${cc(l.cur)==='INR'?'':`<span class="dc-last">≈ ${fmt(toINR(l.balance,l.cur))}</span>`}
-      </div>
-      <div class="dc-actions">
-        <button class="btn sm" onclick="payLoan('${l.id}')">Record payment</button>
-        ${l.rate>0?`<button class="btn sm" onclick="prepayCalc('${l.id}')">Prepay calc</button>`:''}
-        <button class="btn sm" onclick="editLoan('${l.id}')">Edit</button>
-        <button class="btn sm danger icon" onclick="delLoan('${l.id}')">✕</button>
-      </div>
-   </div>`).join('')}
-   </div>`
-   :`<div class="empty">No bank loans yet — tap “+ Bank loan”.</div>`);
-  main.appendChild(banks);
+  /* bank loans live in the Loans app */
+  const lnk=el('div','card');lnk.style.cssText='margin-top:16px;cursor:pointer';lnk.onclick=()=>go('loans');
+  const openL=(DB.loans||[]).filter(l=>!l.closed);
+  lnk.innerHTML=`<div class="list-row" style="border:none;padding:0"><span>🏦 <b>Loans</b> <span class="muted">· ${openL.length} open · gold, car, home &amp; more</span></span><span class="num">${fmtL(m.loanTotal)} ›</span></div>`;
+  main.appendChild(lnk);
 
   /* ===== SECTION 2 — INDIVIDUALS ===== */
   const ppl=[...(DB.people||[])].sort((a,b)=>Math.abs(pNetINR(b))-Math.abs(pNetINR(a)));
@@ -1207,26 +1195,242 @@ function saveEntry(id,dir){const p=DB.people.find(x=>x.id===id);if(!p)return;con
   p.entries=p.entries||[];p.entries.push({id:uid(),dir,amount:amt,date:$('#endt').value||new Date().toISOString().slice(0,10),mode:$('#enmd').value||'—',note:($('#ennt').value||'').trim()});
   save();closeModal();render();toast((dir==='out'?'Gave ':'Got ')+fmtC(amt,p.cur));}
 function delEntry(pid,eid){const p=DB.people.find(x=>x.id===pid);if(!p)return;p.entries=(p.entries||[]).filter(e=>e.id!==eid);save();render();}
+/* ---- SETTINGS ---- */
+function vSettings(){
+  const main=$('#main');DB.meta=DB.meta||{};
+  const hidden=(DB.meta.homeLayout&&DB.meta.homeLayout.hidden)||[];
+  const mins=+(lsGetRaw('atlasAutoLock')||0);
+  main.innerHTML=header('Settings','Profile, home screen, security and data','');
+  const sec=(t,body)=>{const c=el('div','card');c.style.marginTop='16px';c.innerHTML=`<div class="sectit" style="margin:0 0 12px">${t}</div>`+body;main.appendChild(c);};
+  const row=(label,right,onclick)=>`<div class="list-row" ${onclick?`style="cursor:pointer" onclick="${onclick}"`:''}><span>${label}</span><span class="muted">${right||''} ${onclick?'›':''}</span></div>`;
+  sec('Profile',
+    `<div class="field"><label>Your name (greeting &amp; statements)</label><input id="stName" value="${esc0(myName())}" placeholder="e.g. Rizwan" onchange="DB.profile=DB.profile||{};DB.profile.name=this.value.trim();save();toast('Name saved')"></div>`+
+    row('Account',Cloud.isLocal?'On this phone only':(Cloud.email||''),'Cloud.openPanel()'));
+  sec('Home screen',
+    `<p class="muted" style="font-size:12.5px;margin-bottom:10px">Untick apps you don't use to hide them from Home. They stay in the side menu.</p>`+
+    `<div class="st-apps">${HOME_APPS.filter(a=>a[0]!=='settings').map(a=>`<label class="st-app"><input type="checkbox" ${hidden.includes(a[0])?'':'checked'} onchange="setAppHidden('${a[0]}',!this.checked)"> <span>${a[2]}</span> ${a[1]}</label>`).join('')}</div>`+
+    `<div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm" onclick="resetHome()">Reset home layout</button></div>`);
+  sec('Security',
+    row('App lock (PIN / fingerprint)',DB.meta.pinHash?'On':'Off','appLockSettings()')+
+    `<div class="list-row"><span>Vault auto-lock</span><select onchange="setAutoLock(this.value)" style="width:auto">${[0,1,5,15,30].map(x=>`<option value="${x}" ${x===mins?'selected':''}>${x?x+' min':'Off'}</option>`).join('')}</select></div>`);
+  sec('Money',
+    row('Exchange rates (AED, SAR)','1 AED = ₹'+fxRate('AED'),'fxSettings()')+
+    `<div class="list-row"><span>Today's 24K gold rate / gram ₹</span><input type="number" inputmode="decimal" value="${(DB.plan&&DB.plan.goldRate)||''}" style="width:120px" onchange="DB.plan.goldRate=+this.value||0;save();toast('Gold rate saved')"></div>`);
+  sec('Data',
+    row('Backup &amp; restore',DB.meta.lastBackup?'last '+fmtD(DB.meta.lastBackup):'never','openBackup()'));
+  sec('About',
+    row('What\'s new','v'+APP_VERSION,'showWhatsNew(true)'));
+}
+function setAppHidden(id,hide){
+  const L=homeLayout();let h=(DB.meta.homeLayout&&DB.meta.homeLayout.hidden)||[];
+  h=hide?[...new Set([...h,id])]:h.filter(x=>x!==id);
+  DB.meta.homeLayout={apps:L.apps,dock:L.dock,widgets:L.widgets,hidden:h};save();
+}
+function resetHome(){if(!confirm('Put all apps back in their original places?'))return;DB.meta.homeLayout=null;save();render();toast('Home layout reset');}
+
+/* ---- LOANS (bank loans by type: gold, car, home…; gold loans track pledge, interest to due, photos) ---- */
+const LOAN_KINDS=[['gold','Gold loan','🪙'],['car','Car / vehicle','🚗'],['home','Home loan','🏠'],['personal','Personal','👤'],['business','Business','🏢'],['other','Other','🏦']];
+const kindInfo=k=>LOAN_KINDS.find(x=>x[0]===k)||LOAN_KINDS[LOAN_KINDS.length-1];
+function loanKind(l){
+  if(l.kind)return l.kind;
+  const n=((l.name||'')+' '+(l.lender||'')).toLowerCase();
+  return /gold/.test(n)?'gold':/car|vehicle|auto|bike|two.?wheeler/.test(n)?'car':/home|house|housing|plot/.test(n)?'home':/personal/.test(n)?'personal':/business|overdraft|\bod\b|\bcc\b|msme|working capital/.test(n)?'business':'other';
+}
+const dayDiff=(a,b)=>Math.max(0,Math.round((b-a)/864e5));
+/* simple-interest estimate on the outstanding principal, less interest already paid */
+function loanCalc(l){
+  const bal=+l.balance||0,r=(+l.rate||0)/100,t0=new Date();t0.setHours(0,0,0,0);
+  const start=l.start?new Date(l.start):null,due=l.dueDate?new Date(l.dueDate):null;
+  const intPaid=sumBy((l.payments||[]).filter(p=>p.type==='interest'),p=>p.amount);
+  const accrued=start?Math.max(0,Math.round(bal*r*dayDiff(start,t0)/365)-intPaid):0;
+  const intToDue=start&&due?Math.max(0,Math.round(bal*r*dayDiff(start,due)/365)-intPaid):null;
+  const rateG=(DB.plan&&DB.plan.goldRate)||0;
+  const value=l.grams&&rateG?Math.round(l.grams*rateG*((+l.purity||22)/24)):null;
+  return {bal,accrued,intPaid,intToDue,dueTotal:intToDue==null?null:bal+intToDue,payNow:bal+accrued,
+    daysLeft:l.dueDate?daysTo(l.dueDate):null,value,ltv:value?Math.round((bal+accrued)/value*100):null,
+    monthly:Math.round(bal*r/12)};
+}
+const fmtD=d=>d?new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'—';
+function dueBadge(days){
+  if(days==null)return '';
+  if(days<0)return `<span class="pill" style="background:rgba(217,139,134,.15);color:var(--red)">Overdue ${-days}d</span>`;
+  if(days<=15)return `<span class="pill warn">Due in ${days}d</span>`;
+  return `<span class="muted" style="font-size:11.5px">Due in ${days}d</span>`;
+}
+let LOAN_FILTER='all';
+function vLoans(){
+  const main=$('#main');const all=DB.loans||[];
+  const open=all.filter(l=>!l.closed),closed=all.filter(l=>l.closed);
+  main.innerHTML=header('Loans','Gold, car, home and other loans',`<span class="chip gold" onclick="loanForm()" style="cursor:pointer">+ Add loan</span>`);
+  const tot=sumBy(open,l=>toINR(l.balance,l.cur)),mo=sumBy(open,l=>toINR(loanCalc(l).monthly,l.cur));
+  const next=open.filter(l=>l.dueDate).map(l=>({l,d:daysTo(l.dueDate)})).sort((a,b)=>a.d-b.d)[0];
+  const k=el('div','grid g3');
+  k.innerHTML=kpi('Outstanding',fmtL(tot),`${open.length} open loan${open.length===1?'':'s'}`,'val-red')+
+    kpi('Interest / month',fmtL(mo),'at current balances','val-amber')+
+    kpi('Next due',next?fmtD(next.l.dueDate):'—',next?(next.d<0?'overdue · ':'')+next.l.name:'no due dates set',next&&next.d<=15?'val-red':'');
+  main.appendChild(k);
+  const kinds=LOAN_KINDS.filter(t=>open.some(l=>loanKind(l)===t[0]));
+  if(kinds.length>1){const f=el('div','vswitch');f.style.marginTop='16px';
+    f.innerHTML=`<button class="${LOAN_FILTER==='all'?'on':''}" onclick="LOAN_FILTER='all';render()">All</button>`+kinds.map(t=>`<button class="${LOAN_FILTER===t[0]?'on':''}" onclick="LOAN_FILTER='${t[0]}';render()">${t[2]} ${t[1]}</button>`).join('');
+    main.appendChild(f);}
+  const list=open.filter(l=>LOAN_FILTER==='all'||loanKind(l)===LOAN_FILTER).sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
+  const g=el('div','grid g2');g.style.marginTop='16px';
+  g.innerHTML=list.map(loanCard).join('')||`<div class="empty">No loans yet — tap “+ Add loan” for a gold, car, home or other loan.</div>`;
+  main.appendChild(g);
+  if(closed.length){const c=el('div','card');c.style.marginTop='16px';
+    c.innerHTML=`<div class="sectit" style="margin:0 0 10px">Closed <small>${closed.length}</small></div>`+closed.map(l=>`<div class="list-row" style="cursor:pointer" onclick="viewLoan('${l.id}')"><span>${kindInfo(loanKind(l))[2]} ${esc0(l.name)} <span class="muted">· ${esc0(l.lender||'')}</span></span><span class="muted" style="font-size:12px">closed ${fmtD(l.closedOn)}</span></div>`).join('');
+    main.appendChild(c);}
+}
+function loanCard(l){
+  const t=kindInfo(loanKind(l)),c=loanCalc(l),gold=loanKind(l)==='gold';
+  const thumbs=(l.photos||[]).slice(0,4).map(p=>`<img src="${p.thumb}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line2)">`).join('');
+  return `<div class="card ln-card">
+    <div style="display:flex;gap:12px;align-items:flex-start;cursor:pointer" onclick="viewLoan('${l.id}')">
+      <div style="font-size:28px;line-height:1">${t[2]}</div>
+      <div style="flex:1;min-width:0"><div style="font-weight:600">${esc0(l.name)}</div>
+        <div class="muted" style="font-size:12px">${esc0(l.lender||'')}${l.account?' · '+esc0(l.account):''}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="pill">${t[1]}</span>${dueBadge(c.daysLeft)}</div></div>
+      <div style="text-align:right"><div class="num" style="font-size:17px;font-weight:700">${fmtC(l.balance,l.cur)}</div><div class="muted" style="font-size:11.5px">${l.rateInput&&l.ratePer==='month'?l.rateInput+'% / month':(+l.rate||0)+'% / year'}</div></div>
+    </div>
+    ${gold||l.dueDate?`<div class="list-row" style="margin-top:10px"><span class="muted">${c.dueTotal!=null?'Payable at due ('+fmtD(l.dueDate)+')':'Interest so far'}</span><span class="num" style="font-weight:600">${c.dueTotal!=null?fmtC(c.dueTotal,l.cur):fmtC(c.accrued,l.cur)}</span></div>`:''}
+    ${gold&&(l.grams||c.ltv)?`<div class="muted" style="font-size:12px;margin-top:6px">${l.grams?l.grams+' g · '+(l.purity||22)+'K':''}${c.value?' · worth '+fmtL(c.value):''}${c.ltv?` · <b style="color:${c.ltv>=85?'var(--red)':c.ltv>=75?'var(--amber)':'var(--green)'}">LTV ${c.ltv}%</b>`:''}</div>`:''}
+    ${l.emi?`<div class="muted" style="font-size:12px;margin-top:6px">EMI ${fmtC(l.emi,l.cur)}${l.emiDay?' on the '+ord(l.emiDay):''}</div>`:''}
+    ${thumbs?`<div style="display:flex;gap:6px;margin-top:10px">${thumbs}</div>`:''}
+    <div class="dc-actions"><button class="btn sm gold" onclick="payLoan('${l.id}')">Record payment</button><button class="btn sm" onclick="loanForm('${l.id}')">Edit</button><button class="btn sm danger icon" onclick="delLoan('${l.id}')">✕</button></div>
+  </div>`;
+}
+let _lfPhotos=[];
+function loanForm(id){
+  const l=id?(DB.loans||[]).find(x=>x.id===id):null;const k=l?loanKind(l):'gold';
+  _lfPhotos=[];const t=new Date().toISOString().slice(0,10);
+  const rIn=l?(l.rateInput!=null?l.rateInput:l.rate):'',per=l?(l.ratePer||'year'):'month';
+  modal(l?'Edit loan':'Add loan',`
+    <div class="field"><label>Type</label><select id="lfk" onchange="lfKind()">${LOAN_KINDS.map(x=>`<option value="${x[0]}" ${k===x[0]?'selected':''}>${x[2]} ${x[1]}</option>`).join('')}</select></div>
+    <div class="field"><label>Name</label><input id="lfn" value="${esc0(l?l.name:'')}" placeholder="e.g. Muthoot gold loan"></div>
+    <div class="row"><div class="field"><label>Bank / lender</label><input id="lfl" value="${esc0(l?l.lender:'')}" placeholder="e.g. Muthoot Finance"></div>
+      <div class="field"><label>Loan / pledge no.</label><input id="lfa" value="${esc0(l?l.account:'')}"></div></div>
+    <div class="row"><div class="field"><label>Loan amount ${l?'':'taken'}</label><input id="lfp" type="number" inputmode="decimal" value="${l?(l.principal||l.original||l.balance||''):''}"></div>
+      ${l?`<div class="field"><label>Outstanding now</label><input id="lfb" type="number" inputmode="decimal" value="${l.balance||0}"></div>`:''}</div>
+    <div class="row"><div class="field"><label>Interest rate %</label><input id="lfr" type="number" step="0.01" inputmode="decimal" value="${rIn}"></div>
+      <div class="field"><label>Per</label><select id="lfper"><option value="month" ${per==='month'?'selected':''}>Month</option><option value="year" ${per==='year'?'selected':''}>Year</option></select></div></div>
+    <div class="row"><div class="field"><label>Start date</label><input id="lfs" type="date" value="${l?(l.start||''):t}"></div>
+      <div class="field"><label>Due date</label><input id="lfd" type="date" value="${l?(l.dueDate||''):''}"></div></div>
+    <div id="lfGold" style="display:${k==='gold'?'block':'none'}">
+      <div class="row"><div class="field"><label>Gold weight (g)</label><input id="lfg" type="number" step="0.01" inputmode="decimal" value="${l&&l.grams||''}"></div>
+        <div class="field"><label>Purity</label><select id="lfq">${[24,22,20,18].map(q=>`<option value="${q}" ${(l&&+l.purity||22)===q?'selected':''}>${q}K</option>`).join('')}</select></div></div>
+      <div class="field"><label>Items pledged</label><input id="lfi" value="${esc0(l?l.items:'')}" placeholder="e.g. 2 bangles, 1 chain"></div>
+    </div>
+    <div id="lfEmi" style="display:${k==='gold'?'none':'block'}"><div class="row"><div class="field"><label>EMI / month (optional)</label><input id="lfe" type="number" inputmode="decimal" value="${l&&l.emi||''}"></div>
+      <div class="field"><label>EMI day (1-31)</label><input id="lfed" type="number" min="1" max="31" value="${l&&l.emiDay||''}"></div></div></div>
+    <div class="row"><div class="field"><label>Currency</label><select id="lfc">${curOpts(l?l.cur:'INR')}</select></div>
+      <div class="field"><label>Scope</label><select id="lfsc"><option value="personal" ${!l||l.scope!=='business'?'selected':''}>Personal</option><option value="business" ${l&&l.scope==='business'?'selected':''}>Business</option></select></div></div>
+    <div class="field"><label>Notes</label><input id="lfno" value="${esc0(l?l.notes:'')}"></div>
+    <label>Photos</label><div id="lfPh" class="muted" style="font-size:12.5px;margin:6px 0 8px">${(l&&l.photos||[]).length?(l.photos.length+' saved · '):''}none added</div>
+    <button class="btn" style="width:100%;margin-bottom:10px" onclick="lfPickPhotos()">📷 Add photos (gold, slip…)</button>
+    <p id="lfMsg" class="muted" style="font-size:12px;min-height:16px;margin:0 0 10px"></p>
+    <button class="btn gold" id="lfSave" style="width:100%" onclick="saveLoanForm(${l?`'${l.id}'`:''})">Save</button>`);
+}
+function lfKind(){const g=$('#lfk').value==='gold';$('#lfGold').style.display=g?'block':'none';$('#lfEmi').style.display=g?'none':'block';}
+function lfPickPhotos(){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;
+  inp.onchange=()=>{_lfPhotos.push(...inp.files);const e=$('#lfPh');if(e)e.textContent=_lfPhotos.length+' new photo'+(_lfPhotos.length===1?'':'s')+' to add';};inp.click();}
+/* photos: a small preview stays inside the loan; the full picture goes to the private file store */
+async function addLoanPhotos(l,files){
+  let small=0;
+  for(const f of files){
+    const full=await imgToJpeg(f,1600,0.82),thumb=await blobToDataURL(await imgToJpeg(f,240,0.6));
+    const p={id:uid()+uid(),thumb,added:new Date().toISOString().slice(0,10)};
+    try{await Docs.put(p.id,full);p.full=true;}catch(e){p.full=false;small++;}
+    (l.photos=l.photos||[]).push(p);
+  }
+  if(small)toast(small+' photo'+(small===1?'':'s')+' kept as a preview only — file storage isn\'t set up yet');
+}
+async function saveLoanForm(id){
+  const m=t=>{const e=$('#lfMsg');if(e)e.textContent=t;};
+  const name=($('#lfn').value||'').trim(),kind=$('#lfk').value,P=+$('#lfp').value||0;
+  if(!name){m('Enter a name.');return;}
+  if(!id&&P<=0){m('Enter the loan amount.');return;}
+  const per=$('#lfper').value,rIn=+$('#lfr').value||0;
+  let l=id?(DB.loans||[]).find(x=>x.id===id):null;
+  if(!l){l={id:uid(),payments:[],relationship:false,emi:0,original:P,balance:P,lastPaid:null};DB.loans.push(l);}
+  Object.assign(l,{kind,name,lender:($('#lfl').value||'').trim(),account:($('#lfa').value||'').trim(),principal:P||l.principal||l.original,
+    rateInput:rIn,ratePer:per,rate:+(per==='month'?rIn*12:rIn).toFixed(2),start:$('#lfs').value||'',dueDate:$('#lfd').value||'',
+    cur:cc($('#lfc').value),scope:$('#lfsc').value||'personal',notes:($('#lfno').value||'').trim()});
+  if(id&&$('#lfb'))l.balance=Math.max(0,+$('#lfb').value||0);
+  if(kind==='gold'){l.grams=+$('#lfg').value||0;l.purity=+$('#lfq').value||22;l.items=($('#lfi').value||'').trim();l.emi=0;}
+  else{l.emi=+$('#lfe').value||0;l.emiDay=+$('#lfed').value||0;}
+  if(_lfPhotos.length){const b=$('#lfSave');if(b)b.disabled=true;m('Saving photos…');await addLoanPhotos(l,_lfPhotos);_lfPhotos=[];}
+  save();closeModal();render();toast(id?'Loan updated':'Loan added');
+}
+async function viewLoan(id){
+  const l=(DB.loans||[]).find(x=>x.id===id);if(!l)return;const t=kindInfo(loanKind(l)),c=loanCalc(l),gold=loanKind(l)==='gold';
+  const row=(a,b,cls)=>`<div class="list-row"><span class="muted">${a}</span><span class="num ${cls||''}">${b}</span></div>`;
+  const pays=[...(l.payments||[])].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  modal(t[2]+' '+esc0(l.name),`
+    <p class="muted" style="font-size:12.5px;margin-bottom:8px">${esc0(l.lender||'')}${l.account?' · No. '+esc0(l.account):''}${l.closed?' · <b>Closed '+fmtD(l.closedOn)+'</b>':''}</p>
+    ${row('Loan amount',fmtC(l.principal||l.original||l.balance,l.cur))}
+    ${row('Outstanding principal',fmtC(c.bal,l.cur))}
+    ${row('Interest rate',(l.rateInput&&l.ratePer==='month'?l.rateInput+'% per month ('+l.rate+'% p.a.)':(l.rate||0)+'% per year'))}
+    ${row('Start · Due',fmtD(l.start)+' · '+fmtD(l.dueDate))}
+    ${row('Interest so far (est.)',fmtC(c.accrued,l.cur))}
+    ${row('To close today (est.)',fmtC(c.payNow,l.cur),'val-gold')}
+    ${c.dueTotal!=null?row('Payable at due date (est.)',fmtC(c.dueTotal,l.cur),c.daysLeft!=null&&c.daysLeft<=15?'val-red':''):''}
+    ${row('Interest paid so far',fmtC(c.intPaid,l.cur))}
+    ${gold?row('Gold pledged',(l.grams?l.grams+' g · '+(l.purity||22)+'K':'—')+(l.items?' · '+esc0(l.items):'')):''}
+    ${gold&&c.value?row('Gold value today',fmtL(c.value)+(c.ltv?' · LTV '+c.ltv+'%':''),c.ltv>=85?'val-red':''):''}
+    ${gold&&!c.value?'<p class="muted" style="font-size:11.5px;margin:6px 0">Set today\'s gold rate in the Gold app to see value and loan-to-value.</p>':''}
+    ${l.notes?`<p class="muted" style="font-size:12.5px;margin:8px 0">${esc0(l.notes)}</p>`:''}
+    <p class="muted" style="font-size:11px;margin:6px 0 12px">Estimates use simple interest on the outstanding amount. Your lender's statement is final.</p>
+    <div id="lnPh" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">${(l.photos||[]).map(p=>`<img data-ph="${p.id}" src="${p.thumb}" onclick="openLoanPhoto('${l.id}','${p.id}')" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--line2);cursor:pointer">`).join('')}</div>
+    <div class="sectit" style="margin:4px 0 8px;font-size:15px">Payments</div>
+    ${pays.length?pays.map(p=>`<div class="list-row"><span>${fmtD(p.date)} <span class="pill">${p.type==='interest'?'Interest':p.type==='closure'?'Closure':'Principal'}</span></span><span class="num">${fmtC(p.amount,l.cur)}</span></div>`).join(''):'<div class="muted" style="font-size:12.5px">No payments yet.</div>'}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+      ${l.closed?`<button class="btn" style="flex:1" onclick="reopenLoan('${l.id}')">Reopen</button>`:`<button class="btn gold" style="flex:1" onclick="payLoan('${l.id}')">Record payment</button>`}
+      <button class="btn" style="flex:1" onclick="loanForm('${l.id}')">Edit / add photos</button></div>`);
+}
+async function openLoanPhoto(lid,pid){
+  const l=(DB.loans||[]).find(x=>x.id===lid);const p=l&&(l.photos||[]).find(x=>x.id===pid);if(!p)return;
+  let src=p.thumb,blob=null;
+  if(p.full){try{blob=new Blob([await Docs.get(p.id)],{type:'image/jpeg'});src=URL.createObjectURL(blob);}catch(e){toast('Showing preview — '+(e.message||e));}}
+  window._lnPhotoFile=blob?new File([blob],(l.name||'loan').replace(/[^A-Za-z0-9]+/g,'-')+'.jpg',{type:'image/jpeg'}):null;
+  modal(esc0(l.name),`<img src="${src}" style="width:100%;border-radius:12px;display:block">
+    <div style="display:flex;gap:8px;margin-top:12px">${blob?`<button class="btn" style="flex:1" onclick="shareLoanPhoto()">📤 Share</button>`:''}
+    <button class="btn" style="flex:1" onclick="viewLoan('${l.id}')">‹ Back</button>
+    <button class="btn danger" style="flex:1" onclick="delLoanPhoto('${l.id}','${p.id}')">Delete</button></div>`);
+}
+async function shareLoanPhoto(){const f=window._lnPhotoFile;if(!f)return;if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});}catch(e){}}else toast('Sharing isn\'t supported here');}
+function delLoanPhoto(lid,pid){const l=(DB.loans||[]).find(x=>x.id===lid);if(!l||!confirm('Delete this photo?'))return;
+  const p=(l.photos||[]).find(x=>x.id===pid);l.photos=(l.photos||[]).filter(x=>x.id!==pid);if(p&&p.full)Docs.del([pid]).catch(()=>{});save();viewLoan(lid);}
+function reopenLoan(id){const l=(DB.loans||[]).find(x=>x.id===id);if(!l)return;l.closed=false;l.closedOn=null;save();closeModal();render();}
+
 function payLoan(id){
-  const l=DB.loans.find(x=>x.id===id);if(!l)return;
+  const l=DB.loans.find(x=>x.id===id);if(!l)return;const c=loanCalc(l);
   modal('Record payment',`
-    <p class="muted" style="font-size:13px;margin-bottom:12px">${l.name} — current balance <b class="num" style="color:var(--txt)">${fmtC(l.balance,l.cur)}</b></p>
+    <p class="muted" style="font-size:13px;margin-bottom:12px">${esc0(l.name)} — outstanding <b class="num" style="color:var(--txt)">${fmtC(l.balance,l.cur)}</b>${c.accrued?` · interest so far ≈ <b class="num" style="color:var(--txt)">${fmtC(c.accrued,l.cur)}</b>`:''}</p>
+    <div class="field"><label>What is this payment?</label><select id="paytype" onchange="if(this.value==='closure')$('#payamt').value=${c.payNow}">
+      <option value="principal">Principal / EMI (reduces the balance)</option>
+      <option value="interest" ${loanKind(l)==='gold'?'selected':''}>Interest only (balance stays)</option>
+      <option value="closure">Full closure (pay off and close)</option></select></div>
     <div class="field"><label>Amount paid ${curSym(l.cur)}</label><input id="payamt" type="number" inputmode="numeric" placeholder="e.g. 5000"></div>
     <div class="field"><label>Date</label><input id="paydate" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
-    <button class="btn gold" style="width:100%" onclick="confirmPay('${id}')">Subtract from balance</button>`);
+    <button class="btn gold" style="width:100%" onclick="confirmPay('${id}')">Save payment</button>`);
 }
 function confirmPay(id){
   const l=DB.loans.find(x=>x.id===id);const amt=+$('#payamt').value||0;
   if(amt<=0){toast('Enter an amount');return;}
   const d=$('#paydate')?($('#paydate').value||new Date().toISOString().slice(0,10)):new Date().toISOString().slice(0,10);
-  l.balance=Math.max(0,l.balance-amt);
-  l.payments=l.payments||[];l.payments.push({id:uid(),amount:amt,date:d});
+  const type=($('#paytype')&&$('#paytype').value)||'principal';
+  if(type==='principal')l.balance=Math.max(0,l.balance-amt);
+  if(type==='closure'){l.balance=0;l.closed=true;l.closedOn=d;}
+  l.payments=l.payments||[];l.payments.push({id:uid(),amount:amt,date:d,type});
   l.lastPaid=d;
   save();closeModal();render();
   toast(fmtC(amt,l.cur)+' paid · balance now '+fmtC(l.balance,l.cur));
 }
-function delLoan(id){DB.loans=DB.loans.filter(l=>l.id!==id);save();render();}
-function editLoan(id){const l=DB.loans.find(x=>x.id===id);if(!l)return;
+function delLoan(id){const l=DB.loans.find(x=>x.id===id);if(!l||!confirm('Delete '+l.name+' and its photos?'))return;
+  const ph=(l.photos||[]).filter(p=>p.full).map(p=>p.id);if(ph.length)Docs.del(ph).catch(()=>{});
+  DB.loans=DB.loans.filter(x=>x.id!==id);save();closeModal();render();}
+function editLoan(id){return loanForm(id);}
+function editLoanOld(id){const l=DB.loans.find(x=>x.id===id);if(!l)return;
   modal('Edit loan',`
     <div class="field"><label>Loan name</label><input id="eln" value="${l.name||''}"></div>
     <div class="field"><label>Bank / lender</label><input id="ell" value="${l.lender||''}"></div>
@@ -1250,7 +1454,8 @@ function prepayCalc(id){const l=DB.loans.find(x=>x.id===id);if(!l)return;
 }
 function ppPreview(id){const l=DB.loans.find(x=>x.id===id);const o=document.getElementById('ppOut');if(!o)return;const amt=Math.min(+document.getElementById('ppa').value||0,l.balance);if(amt<=0){o.innerHTML='';return;}const yr=Math.round(amt*l.rate/100);const mo=Math.round(yr/12);o.innerHTML=`Saves about <b class="val-green">${fmtC(mo,l.cur)}/month</b> (${fmtC(yr,l.cur)}/year) in interest. New balance would be ${fmtC(l.balance-amt,l.cur)}.`;}
 function applyPrepay(id){const l=DB.loans.find(x=>x.id===id);const amt=Math.min(+document.getElementById('ppa').value||0,l.balance);if(amt<=0){toast('Enter an amount');return;}l.balance=Math.max(0,l.balance-amt);l.payments=l.payments||[];l.payments.push({id:uid(),amount:amt,date:new Date().toISOString().slice(0,10)});l.lastPaid=new Date().toISOString().slice(0,10);save();closeModal();render();toast('Prepaid '+fmtC(amt,l.cur));}
-function addLoan(){
+function addLoan(){return loanForm();}
+function addLoanOld(){
   modal('Add bank loan',`
     <div class="field"><label>Loan name</label><input id="ln" placeholder="e.g. Gold loan"></div>
     <div class="field"><label>Bank / lender</label><input id="ll" placeholder="e.g. UCO Bank"></div>
@@ -1854,6 +2059,7 @@ function saveClaim(id){const c=DB.chits.find(x=>x.id===id);const amt=+$('#cla').
 
 /* ---- WHAT'S NEW ---- */
 const CHANGELOG=[
+ {v:'1.25.0',notes:['<b>Loans</b> — a new app for gold, car, home, personal and business loans (moved out of Debts &amp; Dues). Gold loans track the amount, interest rate per month or year, start and due date, what you\'ll pay at the due date with interest, interest so far, gold weight and value (loan-to-value), payments, and photos of the gold.','Alerts when a loan is due within 15 days or overdue, and when a gold loan gets close to the gold\'s value.','<b>Search</b> on every page, and an app search on Home.','Dock icons now show their names.','<b>Settings</b> — your name, choose which apps show on Home, app lock, vault auto-lock, exchange and gold rates, backups.']},
  {v:'1.24.0',notes:['<b>New home screen</b> — a clock, live widgets and all your apps as icons with a dock. Hold any icon to make them wiggle, then drag to rearrange (into the dock too). Your old home page is now the <b>Summary</b> app.','<b>Documents</b> — keep Aadhaar, PAN, licence, passport and more under Secure Vault. Photos and PDFs are encrypted with your vault PIN before they are saved, and you can share them straight from the app.','<b>Use without an account</b> — on the sign-in screen, choose to keep everything on this phone only. Works offline; move to a cloud account any time.']},
  {v:'1.23.2',notes:['New accounts no longer need approval — sign up and you\'re straight in.']},
  {v:'1.23.0',notes:['<b>Send statement</b> — open any person in Debts &amp; Dues and tap “📤 Send statement”. Atlas FinServ makes a clean image of your full history with them and the balance, ready to share on WhatsApp.']},
@@ -3176,7 +3382,7 @@ $('#fileIn').addEventListener('change',e=>{
 });
 
 /* PWA: register service worker + notify user when a new version is ready */
-const APP_VERSION='1.24.0';
+const APP_VERSION='1.25.0';
 let _swWaiting=null;
 function doUpdate(){if(_swWaiting){_swWaiting.postMessage('SKIP_WAITING');}else{location.reload();}}
 function dismissUpdate(){document.getElementById('updateBanner').classList.remove('show');}
@@ -3769,6 +3975,11 @@ var Cloud = (function () {
 function snapshotNW(){const ym=new Date().toISOString().slice(0,7);const v=metrics().networth;DB.nwHistory=DB.nwHistory||[];const ex=DB.nwHistory.find(s=>s.ym===ym);if(ex)ex.value=v;else DB.nwHistory.push({ym,value:v});DB.nwHistory=DB.nwHistory.slice(-24);save();}
 function nudges(){
   const m=metrics();const out=[];
+  // loans: due dates and gold loan-to-value
+  (DB.loans||[]).filter(l=>!l.closed).forEach(l=>{const c=loanCalc(l);
+    if(c.daysLeft!=null&&c.daysLeft<0)out.push(`${l.name} was due ${-c.daysLeft} days ago — ${fmtC(c.dueTotal!=null?c.dueTotal:c.payNow,l.cur)} with interest.`);
+    else if(c.daysLeft!=null&&c.daysLeft<=15)out.push(`${l.name} is due in ${c.daysLeft} days — ${fmtC(c.dueTotal!=null?c.dueTotal:c.payNow,l.cur)} with interest.`);
+    if(c.ltv>=85)out.push(`${l.name}: loan is ${c.ltv}% of the gold's value — pay some interest or principal to avoid a top-up call.`);});
   // cash-flow danger
   try{const f=forecast(60);if(f.low.bal<0)out.push(`Cash dips to ${fmt(f.low.bal)} around ${f.low.date.toLocaleDateString('en-IN',{day:'numeric',month:'short'})} — plan ahead in Cash-Flow.`);}catch(e){}
   // card bill due soon

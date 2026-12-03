@@ -2,8 +2,8 @@
    network-first: always try the newest deploy, fall back to cache offline.
    skipWaiting + clients.claim => a new deploy activates immediately and the
    page reloads itself (via controllerchange) to show the new version. */
-const CACHE = 'atlas-cache-v49';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png', './supabase.js'];
+const CACHE = 'atlas-cache-v50';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png', './supabase.js', './liquidGL.js'];
 
 self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
 

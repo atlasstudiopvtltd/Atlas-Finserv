@@ -193,6 +193,8 @@ section.on{display:block}
 .pgsearch input{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:10px 14px;color:var(--txt);font-size:14px}
 .hb-search{margin:0 0 20px}.hb-search input{max-width:none;border-radius:14px;background:rgba(255,255,255,.07)}
 .hb-dock .hb-lbl{font-size:10.5px;max-width:68px}
+html.lgl .hb-dock{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+html.lgl .hb-dock .hb-app{position:relative;z-index:3}
 .ln-card .dc-actions{margin-top:12px}
 .st-apps{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px}
 .st-app{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--txt);cursor:pointer;margin:0}
@@ -368,6 +370,7 @@ section.on{display:block}
 <input type="file" id="fileIn" accept="application/json" style="display:none" />
 
 <script src="supabase.js"></script>
+<script type="module">import "./liquidGL.js"; window.dispatchEvent(new Event("liquidgl-ready"));</script>
 <script>
 "use strict";
 /* ============================================================
@@ -635,6 +638,7 @@ const M=()=>metrics();
 
 function render(){
   const view=document.body.dataset.view||'overview';
+  if(typeof Glass!=='undefined')Glass.off();
   const m=$('#main');m.innerHTML='';m.removeAttribute('style');
   ({home:vHome,summary:vSummary,overview:vOverview,advisor:vAdvisor,debts:vDebts,loans:vLoans,settings:vSettings,owed:vDebts,statements:vDebts,statement:vDebts,person:vPerson,repay:vRepay,cards:vCards,subs:vSubs,
     networth:vNet,safety:vSafety,gold:vGold,chits:vChits,bizrep:vBizRep,compliance:vComp,zakat:vZakat,renewals:vRenew,goals:vGoals,calendar:vCal,vacation:vVac,garage:vGarage,lifestyle:vLife,
@@ -643,6 +647,7 @@ function render(){
   $('#main').querySelectorAll('table').forEach(t=>{const p=t.parentElement;if(p&&!p.classList.contains('tscroll')){const w=document.createElement('div');w.className='tscroll';p.insertBefore(w,t);w.appendChild(t);}});
   // animate bars
   setTimeout(()=>document.querySelectorAll('.bar>span[data-w]').forEach(s=>s.style.width=s.dataset.w),30);
+  if(view==='home'&&typeof Glass!=='undefined')Glass.on();
 }
 function header(title,sub,chip){
   return `<div class="head"><div><h1>${title}</h1><p>${sub}</p></div>
@@ -817,6 +822,34 @@ function upcoming(){
            ...(DB.loans||[]).filter(l=>!l.closed&&l.dueDate&&daysTo(l.dueDate)>=0).map(l=>{const c=loanCalc(l);return {name:l.name,amount:c.dueTotal!=null?c.dueTotal:c.payNow,due:c.daysLeft,date:new Date(l.dueDate),card:'',kind:'Loan due'};})];
   return a.sort((x,y)=>x.due-y.due);
 }
+
+/* ---- LIQUID GLASS (liquidGL, MIT © NaughtyDuk) on the Home dock ----
+   The lens is rebuilt each time Home is drawn and removed on every other page,
+   so it never refracts a stale snapshot. Tinted with the dock's own colour, so
+   the theme is unchanged; if WebGPU/WebGL isn't available the library falls back
+   to a CSS blur, and the per-device switch in Settings turns it off entirely. */
+const Glass=(function(){
+  let lenses=[],timer=null;
+  const enabled=()=>{try{if(localStorage.getItem('atlasGlass')==='off')return false;}catch(e){}
+    return !(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);};
+  function off(){clearTimeout(timer);lenses.forEach(l=>{try{l.destroy();}catch(e){}});lenses=[];document.documentElement.classList.remove('lgl');}
+  function on(){
+    off();
+    if(!enabled()||typeof window.liquidGL!=='function'||HOME_EDIT||!document.querySelector('.hb-dock'))return;
+    timer=setTimeout(()=>{
+      try{
+        document.documentElement.classList.add('lgl');
+        const r=window.liquidGL({target:'.hb-dock',snapshot:'body',resolution:1.5,
+          refraction:0,bevelDepth:0.052,bevelWidth:0.211,frost:12,shadow:true,specular:true,
+          tint:'rgba(40,40,48,0.55)',reveal:'fade'});
+        lenses=[].concat(r||[]);
+      }catch(e){console.warn('Liquid glass unavailable',e);off();}
+    },150);
+  }
+  function set(v){try{localStorage.setItem('atlasGlass',v?'on':'off');}catch(e){}if(document.body.dataset.view==='home')render();}
+  window.addEventListener('liquidgl-ready',()=>{if(document.body.dataset.view==='home'&&document.querySelector('.hb-dock'))on();});
+  return {on,off,set,enabled};
+})();
 
 /* ---- HOME (iOS-style springboard: clock, widgets, app grid, dock; long-press to rearrange) ---- */
 const HOME_APPS=[
@@ -1213,6 +1246,8 @@ function vSettings(){
   sec('Security',
     row('App lock (PIN / fingerprint)',DB.meta.pinHash?'On':'Off','appLockSettings()')+
     `<div class="list-row"><span>Vault auto-lock</span><select onchange="setAutoLock(this.value)" style="width:auto">${[0,1,5,15,30].map(x=>`<option value="${x}" ${x===mins?'selected':''}>${x?x+' min':'Off'}</option>`).join('')}</select></div>`);
+  sec('Appearance',
+    `<label class="list-row" style="cursor:pointer;margin:0"><span>Liquid glass dock on Home<div class="muted" style="font-size:11.5px">On this device. Turn off if Home feels slow.</div></span><input type="checkbox" ${Glass.enabled()?'checked':''} onchange="Glass.set(this.checked)" style="width:20px;height:20px;accent-color:var(--gold)"></label>`);
   sec('Money',
     row('Exchange rates (AED, SAR)','1 AED = ₹'+fxRate('AED'),'fxSettings()')+
     `<div class="list-row"><span>Today's 24K gold rate / gram ₹</span><input type="number" inputmode="decimal" value="${(DB.plan&&DB.plan.goldRate)||''}" style="width:120px" onchange="DB.plan.goldRate=+this.value||0;save();toast('Gold rate saved')"></div>`);
@@ -2059,6 +2094,7 @@ function saveClaim(id){const c=DB.chits.find(x=>x.id===id);const amt=+$('#cla').
 
 /* ---- WHAT'S NEW ---- */
 const CHANGELOG=[
+ {v:'1.26.0',notes:['<b>Liquid glass dock</b> — the Home dock is now real refracting glass (liquidGL, WebGPU/WebGL), in the same colours as before. Turn it off any time in Settings → Appearance.']},
  {v:'1.25.0',notes:['<b>Loans</b> — a new app for gold, car, home, personal and business loans (moved out of Debts &amp; Dues). Gold loans track the amount, interest rate per month or year, start and due date, what you\'ll pay at the due date with interest, interest so far, gold weight and value (loan-to-value), payments, and photos of the gold.','Alerts when a loan is due within 15 days or overdue, and when a gold loan gets close to the gold\'s value.','<b>Search</b> on every page, and an app search on Home.','Dock icons now show their names.','<b>Settings</b> — your name, choose which apps show on Home, app lock, vault auto-lock, exchange and gold rates, backups.']},
  {v:'1.24.0',notes:['<b>New home screen</b> — a clock, live widgets and all your apps as icons with a dock. Hold any icon to make them wiggle, then drag to rearrange (into the dock too). Your old home page is now the <b>Summary</b> app.','<b>Documents</b> — keep Aadhaar, PAN, licence, passport and more under Secure Vault. Photos and PDFs are encrypted with your vault PIN before they are saved, and you can share them straight from the app.','<b>Use without an account</b> — on the sign-in screen, choose to keep everything on this phone only. Works offline; move to a cloud account any time.']},
  {v:'1.23.2',notes:['New accounts no longer need approval — sign up and you\'re straight in.']},
@@ -3382,7 +3418,7 @@ $('#fileIn').addEventListener('change',e=>{
 });
 
 /* PWA: register service worker + notify user when a new version is ready */
-const APP_VERSION='1.25.0';
+const APP_VERSION='1.26.0';
 let _swWaiting=null;
 function doUpdate(){if(_swWaiting){_swWaiting.postMessage('SKIP_WAITING');}else{location.reload();}}
 function dismissUpdate(){document.getElementById('updateBanner').classList.remove('show');}

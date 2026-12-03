@@ -59,7 +59,9 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .cdot.err{background:var(--red)}
 .cdot.sync{background:var(--blue);animation:cpulse 1s ease-in-out infinite}
 @keyframes cpulse{0%,100%{opacity:1}50%{opacity:.25}}
-.syncpill{margin-left:auto;font-size:15px;color:var(--muted);cursor:pointer;padding:4px 8px;border-radius:999px;border:1px solid var(--line);line-height:1}
+.syncwrap{margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:3px}
+.vtiny{font-size:8px;line-height:1;color:var(--muted);opacity:.7;letter-spacing:.3px}
+.syncpill{font-size:15px;color:var(--muted);cursor:pointer;padding:4px 8px;border-radius:999px;border:1px solid var(--line);line-height:1}
 .syncpill.ok{color:var(--green)}
 .syncpill.warn{color:var(--amber)}
 .syncpill.err{color:var(--red)}
@@ -374,14 +376,14 @@ table{display:block;max-width:100%;overflow-x:auto}
 
 <div class="topbar">
   <button class="burger" onclick="toggleNav()">☰</button>
-  <div class="logo">A</div><b>Atlas FinServ</b>
-  <div class="syncpill" id="syncPill" onclick="Cloud.openPanel()">○</div>
+  <div class="logo" onclick="go('home')" style="cursor:pointer" title="Home" role="button" aria-label="Home">A</div><b onclick="go('home')" style="cursor:pointer">Atlas FinServ</b>
+  <div class="syncwrap"><div class="syncpill" id="syncPill" onclick="Cloud.openPanel()">○</div><span class="vtiny" id="verTop"></span></div>
 </div>
 <div class="scrim" id="scrim" onclick="toggleNav()"></div>
 
 <div class="app">
   <aside class="side" id="side">
-    <div class="brand">
+    <div class="brand" onclick="go('home')" style="cursor:pointer" title="Home" role="button" aria-label="Home">
       <div class="logo">A</div>
       <div><b>Atlas FinServ</b><small>Finance Centre</small></div>
     </div>
@@ -2425,6 +2427,7 @@ function saveClaim(id){const c=DB.chits.find(x=>x.id===id);const amt=+$('#cla').
 
 /* ---- WHAT'S NEW ---- */
 const CHANGELOG=[
+ {v:'1.28.1',notes:['The version now shows in tiny text under the cloud icon at the top, and tapping the Atlas logo takes you Home.']},
  {v:'1.28.0',notes:['<b>Fewer, smarter apps</b>: Insights (Summary, Details, AI Advisor), Loans + Repayment plan, Recurring (Subscriptions + Renewals) and Vault (Documents, Cards, Logins) are now one icon each with tabs. Biz vs Personal, Compliance and Chits are hidden (turn them back on in Settings).','The Advisor gets a free on-phone <b>monthly review</b>, a what-if payoff slider and spending alerts.','<b>Import statement</b>: the new + widget opens Files for a bank PDF/CSV (password-protected PDFs work) or pasted bank SMS, read on your phone; review before adding.','New widgets: Next 3 dues, Cash till salary, Gold loan due, Goal rings, Card use. In edit mode tap S/M/L to resize; choose widgets in Settings.','<b>Due-date notifications</b> (Settings → Notifications), <b>share a live ledger link</b> with a person (with UPI settle-up), <b>budget rollover</b>, <b>Face ID</b> for the vault, and a <b>monthly PDF report</b>.']},
  {v:'1.27.3',notes:['Phone layout fixes: nothing spills past the screen edge any more, and the outflow calendar fits neatly in 7 even columns.']},
  {v:'1.27.2',notes:['Cloud accounts no longer auto-download a weekly backup or show backup reminders — your data is already saved in the cloud. You can still turn auto-backup on in Backup.']},
@@ -3799,7 +3802,7 @@ $('#fileIn').addEventListener('change',e=>{
 });
 
 /* PWA: register service worker + notify user when a new version is ready */
-const APP_VERSION='1.28.0';
+const APP_VERSION='1.28.1';
 let _swWaiting=null;
 function doUpdate(){if(_swWaiting){_swWaiting.postMessage('SKIP_WAITING');}else{location.reload();}}
 function dismissUpdate(){document.getElementById('updateBanner').classList.remove('show');}
@@ -4419,7 +4422,7 @@ function nudges(){
   return out;
 }
 document.body.dataset.view='home';try{const qv=new URLSearchParams(location.search).get('v');if(qv&&/^[a-z]+$/.test(qv))document.body.dataset.view=qv;}catch(e){}
-var _v=document.getElementById('verLbl');if(_v)_v.textContent='v'+APP_VERSION;
+var _v=document.getElementById('verLbl');if(_v)_v.textContent='v'+APP_VERSION;var _vt=document.getElementById('verTop');if(_vt)_vt.textContent='v'+APP_VERSION;
 render();
 /* runs each time an account's data has been loaded from the cloud */
 function onDataReady(){

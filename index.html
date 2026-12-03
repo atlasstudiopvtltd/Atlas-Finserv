@@ -354,6 +354,14 @@ html:not(.no-glass) .hb-dock{border-color:var(--gl-edge-hi);box-shadow:var(--gl-
   html .side{background:linear-gradient(180deg,var(--bg2),var(--bg))!important}
   html .hb-dock{background:rgb(40,40,48)!important}
 }
+/* mobile overflow guard */
+html,body{overflow-x:hidden;max-width:100%}
+.list-row>div:first-child{min-width:0;overflow-wrap:anywhere}
+.list-row{gap:10px}
+.card,.main,main{min-width:0;max-width:100%}
+img,canvas,svg,video{max-width:100%}
+table{display:block;max-width:100%;overflow-x:auto}
+@media(max-width:480px){.num{word-break:keep-all}}
 </style>
 </head>
 <body>
@@ -2172,6 +2180,7 @@ function saveClaim(id){const c=DB.chits.find(x=>x.id===id);const amt=+$('#cla').
 
 /* ---- WHAT'S NEW ---- */
 const CHANGELOG=[
+ {v:'1.27.3',notes:['Phone layout fixes: nothing spills past the screen edge any more, and the outflow calendar fits neatly in 7 even columns.']},
  {v:'1.27.2',notes:['Cloud accounts no longer auto-download a weekly backup or show backup reminders — your data is already saved in the cloud. You can still turn auto-backup on in Backup.']},
  {v:'1.27.1',notes:['Debts &amp; Dues is now <b>Borrow &amp; Lend</b>.','The Home tile <b>Lent or received</b> is a shortcut: choose lent or received, search a person, enter the amount. You can add a new person right there.']},
  {v:'1.27.0',notes:['<b>Liquid glass everywhere</b>: cards, tiles, buttons, the keypad, pop-up sheets, the top bar and the menu now use a glass material in the same colours, with a gentle press on tap. The Home dock keeps its real refracting glass. One switch in Settings → Appearance turns it all off.']},
@@ -2311,11 +2320,11 @@ function vCal(){
   const grid=el('div','card');grid.style.marginTop='16px';
   let cells='';const start=today();
   for(let i=0;i<35;i++){const d=new Date(start);d.setDate(d.getDate()+i);const ev=days[i]||[];const tot=sumBy(ev,e=>e.amount);
-    cells+=`<div style="border:1px solid var(--line);border-radius:10px;padding:8px;min-height:64px;background:${tot?'var(--gold-dim)':'transparent'}">
-      <div class="muted" style="font-size:10px">${d.toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</div>
-      ${tot?`<div class="num val-gold" style="font-size:12px;margin-top:4px">${fmt(tot)}</div>`:''}
+    cells+=`<div style="min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:8px;padding:5px 4px;min-height:58px;background:${tot?'var(--gold-dim)':'transparent'}">
+      <div class="muted" style="font-size:10px;white-space:nowrap">${d.getDate()===1||i===0?d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}):d.getDate()}</div>
+      ${tot?`<div class="num val-gold" style="font-size:11px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${fmt(tot)}</div>`:''}
       ${ev.map(e=>`<div style="font-size:9.5px;color:var(--txt2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.name}</div>`).join('')}</div>`;}
-  grid.innerHTML=`<div class="sectit" style="margin:0 0 14px">Outflow calendar <small>NEXT 5 WEEKS</small></div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px">${cells}</div>`;
+  grid.innerHTML=`<div class="sectit" style="margin:0 0 14px">Outflow calendar <small>NEXT 5 WEEKS</small></div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">${cells}</div>`;
   main.appendChild(grid);
 }
 
@@ -3501,7 +3510,7 @@ $('#fileIn').addEventListener('change',e=>{
 });
 
 /* PWA: register service worker + notify user when a new version is ready */
-const APP_VERSION='1.27.2';
+const APP_VERSION='1.27.3';
 let _swWaiting=null;
 function doUpdate(){if(_swWaiting){_swWaiting.postMessage('SKIP_WAITING');}else{location.reload();}}
 function dismissUpdate(){document.getElementById('updateBanner').classList.remove('show');}

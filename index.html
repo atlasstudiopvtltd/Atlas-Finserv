@@ -160,7 +160,13 @@ section.on{display:block}
 .hb-clock{font-size:72px;font-weight:200;line-height:1;letter-spacing:-2px;color:#fff}
 .hb-greet{font-size:22px;margin-top:10px;color:var(--txt)}
 .hb-date{font-size:16px;color:var(--muted);margin-top:2px}
-.hb-widgets{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:26px}
+.hb-widgets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:dense;gap:14px;margin-bottom:26px}
+.hb-w.hb-m{grid-column:span 2}.hb-w.hb-l{grid-column:span 3}
+.hb-row{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0;border-top:1px solid rgba(255,255,255,.07)}.hb-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.hb-row b{color:var(--gold2);font-weight:600;flex:0 0 auto}
+.hb-rings{display:flex;gap:10px;justify-content:space-around}.hb-ring{position:relative;display:flex;flex-direction:column;align-items:center;font-size:10px}.hb-ring>span{position:absolute;top:12px;font-size:9.5px;font-weight:700}.hb-ring small{color:var(--txt2);margin-top:2px;max-width:64px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hb-bar{height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}.hb-bar span{display:block;height:100%}
+.hb-wv small{font-size:12px;opacity:.7}
+.hb-rs{position:absolute;top:6px;right:6px;z-index:3;border:none;border-radius:8px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;font-weight:700;padding:3px 6px}
 .hb-w{position:relative;min-height:118px;border-radius:24px;padding:14px;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;touch-action:manipulation}
 .hb-qa{width:44px;height:44px;border-radius:12px;background:linear-gradient(160deg,#fff,#d9d9df);display:grid;place-items:center;font-size:24px}
 .hb-wt{font-weight:700;font-size:16px;line-height:1.15;color:#fff}
@@ -928,7 +934,9 @@ const HUBS={summary:[['summary','Summary'],['overview','Details'],['advisor','AI
 const hubOf=v=>Object.keys(HUBS).find(h=>HUBS[h].some(t=>t[0]===v));
 const HOME_HIDE_DEFAULT=['bizrep','compliance','chits'];
 const HOME_DOCK_DEFAULT=['debts','cards','lifestyle','networth'];
-const HOME_WIDGETS=['w_expense','w_people','w_networth','w_owed','w_due','w_alerts'];
+const HOME_WIDGETS=['w_expense','w_people','w_import','w_next3','w_cashleft','w_networth','w_owed','w_gold','w_goals','w_util','w_due','w_alerts'];
+const WIDGET_NAMES={w_expense:'Add expense',w_people:'Lent or received',w_import:'Import statement',w_next3:'Next 3 dues',w_cashleft:'Cash till salary',w_networth:'Net worth',w_owed:'Owed to you',w_gold:'Gold loan due',w_goals:'Goal progress',w_util:'Card utilisation',w_due:'Next 7 days',w_alerts:'Alerts'};
+const WIDGET_SIZE_DEFAULT={w_next3:'m',w_goals:'m',w_cashleft:'m'};
 let HOME_EDIT=false;
 function homeLayout(){
   DB.meta=DB.meta||{};if(!DB.meta.hubV1){DB.meta.hubV1=1;const hl=DB.meta.homeLayout=DB.meta.homeLayout||{};hl.hidden=[...new Set([...(hl.hidden||[]),...HOME_HIDE_DEFAULT])];}
@@ -936,8 +944,8 @@ function homeLayout(){
   let dock=(L.dock||HOME_DOCK_DEFAULT).filter(id=>ids.includes(id)).slice(0,5);
   let apps=(L.apps||[]).filter(id=>ids.includes(id)&&!dock.includes(id));
   ids.forEach(id=>{if(!dock.includes(id)&&!apps.includes(id))apps.push(id);});
-  let widgets=(L.widgets||[]).filter(w=>HOME_WIDGETS.includes(w));HOME_WIDGETS.forEach(w=>{if(!widgets.includes(w))widgets.push(w);});
-  return {apps,dock,widgets,hidden};
+  const whid=L.whidden||[];let widgets=(L.widgets||[]).filter(w=>HOME_WIDGETS.includes(w)&&!whid.includes(w));HOME_WIDGETS.forEach(w=>{if(!widgets.includes(w)&&!whid.includes(w))widgets.push(w);});
+  return {apps,dock,widgets,hidden,whidden:whid,sizes:L.sizes||{}};
 }
 function homeBadges(){
   const b={};
@@ -959,16 +967,33 @@ function homeIcon(id,badges,inDock){
   const a=HOME_APPS.find(x=>x[0]===id);if(!a)return '';const [c1,c2]=a[3].split(',');
   return `<div class="hb-app" data-id="${id}"><div class="hb-ico" style="background:linear-gradient(160deg,${c1},${c2})"><span>${a[2]}</span>${badges[id]?`<b class="hb-badge">${badges[id]>9?'9+':badges[id]}</b>`:''}</div><div class="hb-lbl">${a[1]}</div></div>`;
 }
-function homeWidget(w,m){
+function cashTillSalary(){
+  const f=cashForecast(35),pay=Math.min(DB.income.day||1,28),t=today();let nd=new Date(t.getFullYear(),t.getMonth(),pay);if(nd<=t)nd=new Date(t.getFullYear(),t.getMonth()+1,pay);
+  const days=Math.max(1,Math.round((nd-t)/864e5));const out=sumBy(f.events.filter(e=>e.amount<0&&e.date<nd),e=>-e.amount);
+  const left=(DB.plan.startCash||0)-out;return {left,days,perDay:Math.round(left/days),set:!!DB.plan.startCash};
+}
+function homeWidget(w,m,size){
+  size=size||WIDGET_SIZE_DEFAULT[w]||'s';const big=size!=='s';
   const due=upcoming().filter(p=>p.due<=7),dueAmt=sumBy(due,p=>p.amount),alerts=homeAlerts();
+  const nx=upcoming().filter(p=>p.due!=null&&p.due>=0).sort((a,b)=>a.due-b.due).slice(0,big?3:1);
+  const gl=(DB.loans||[]).filter(l=>!l.closed&&loanKind(l)==='gold'&&l.dueDate).sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate))[0];const gc=gl&&loanCalc(gl);
+  const goals=[...(DB.goals||[])].sort((a,b)=>a.priority-b.priority).slice(0,size==='l'?4:big?3:1);
+  const ring=(pct,c)=>`<svg viewBox="0 0 36 36" width="38" height="38"><circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${pct*0.942} 100" transform="rotate(-90 18 18)"/></svg>`;
+  const cl=cashTillSalary();
   const W={
+    w_import:`<div class="hb-qa">＋</div><div class="hb-wt">Import<br>statement</div>`,
+    w_next3:`<div class="hb-wl">⏳ Next due</div>${nx.length?nx.map(p=>`<div class="hb-row"><span>${esc0(p.name)}</span><b>${p.due===0?'today':p.due+'d'}</b></div>`).join(''):'<div class="hb-ws">Nothing due</div>'}`,
+    w_cashleft:`<div class="hb-wl">💰 Till salary · ${cl.days}d</div><div class="hb-wv ${cl.left<0?'hb-red':''}">${cl.set?fmtL(cl.perDay)+'<small>/day</small>':'Set cash'}</div><div class="hb-ws">${cl.set?fmtL(cl.left)+' left after dues':'Tap to set cash on hand'}</div>`,
+    w_gold:`<div class="hb-wl">🪙 Gold loan</div>${gl?`<div class="hb-wv ${gc.daysLeft<=15?'hb-red':''}">${gc.daysLeft<0?'Overdue':gc.daysLeft+'d'}</div><div class="hb-ws">${esc0(gl.name)}${big?' · interest '+fmtL(gc.accrued)+' so far':''}</div>`:'<div class="hb-wv">—</div><div class="hb-ws">No gold loans</div>'}`,
+    w_goals:`<div class="hb-wl">🎯 Goals</div>${goals.length?`<div class="hb-rings">${goals.map(g=>{const p=Math.min(100,Math.round(g.saved/Math.max(1,g.target)*100));return `<div class="hb-ring">${ring(p,p>=100?'#79b394':'#d9b46a')}<span>${p}%</span><small>${esc0(g.name).slice(0,10)}</small></div>`;}).join('')}</div>`:'<div class="hb-ws">Add a goal</div>'}`,
+    w_util:`<div class="hb-wl">💳 Card use</div><div class="hb-wv ${m.util>30?'hb-red':''}">${m.util}%</div><div class="hb-bar"><span style="width:${Math.min(100,m.util)}%;background:${m.util>30?'var(--red)':'var(--green)'}"></span></div>`,
     w_expense:`<div class="hb-qa">🧾</div><div class="hb-wt">Add<br>expense</div>`,
     w_people:`<div class="hb-qa">🤝</div><div class="hb-wt">Lent or<br>received</div>`,
     w_networth:`<div class="hb-wl">▲ Net worth</div><div class="hb-wv">${fmtL(m.networth)}</div><div class="hb-ws">Health ${healthScore().score}/100</div>`,
     w_owed:`<div class="hb-wl">🤝 Owed to you</div><div class="hb-wv">${fmtL(peopleOwed())}</div><div class="hb-ws ${peopleIOwe()>0?'hb-red':''}">${peopleIOwe()>0?'You owe '+fmtL(peopleIOwe()):'You owe nobody'}</div>`,
     w_due:`<div class="hb-wl">📅 Next 7 days</div><div class="hb-wv">${due.length}</div><div class="hb-ws">${due.length?fmtL(dueAmt)+' due':'Nothing due'}</div>`,
     w_alerts:`<div class="hb-wl">🔔 Alerts</div><div class="hb-wv">${alerts.length}</div><div class="hb-ws ${alerts.length?'hb-red':''}">${alerts.length?esc0(alerts[0]).slice(0,48):'All clear'}</div>`};
-  return `<div class="hb-w" data-id="${w}">${W[w]||''}</div>`;
+  return `<div class="hb-w hb-${size}" data-id="${w}">${W[w]||''}${HOME_EDIT?`<button class="hb-rs" data-rs="${w}" title="Resize">${size.toUpperCase()}</button>`:''}</div>`;
 }
 function vHome(){
   const main=$('#main'),m=M(),L=homeLayout(),badges=homeBadges();
@@ -978,7 +1003,7 @@ function vHome(){
       <div class="hb-greet">${greet}${me?', <b>'+esc0(me)+'</b>':''}</div>
       <div class="hb-date">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
       ${HOME_EDIT?'<button class="btn sm gold hb-done" onclick="homeEdit(false)">Done</button>':''}</div>
-    <div class="hb-widgets" data-group="widgets">${L.widgets.map(w=>homeWidget(w,m)).join('')}</div>
+    <div class="hb-widgets" data-group="widgets">${L.widgets.map(w=>homeWidget(w,m,L.sizes[w])).join('')}</div>
     <div class="pgsearch hb-search"><input type="search" placeholder="🔍 Search apps" oninput="homeSearch(this.value)" onkeydown="if(event.key==='Enter'){const f=document.querySelector('.hb .hb-app:not([style*=none])');if(f)homeOpen(f.dataset.id);}" autocomplete="off"></div>
     <div class="hb-sec">ALL APPS${HOME_EDIT?'':' <span>· hold an icon to rearrange</span>'}</div>
     <div class="hb-grid" data-group="apps">${L.apps.map(id=>homeIcon(id,badges)).join('')}</div>
@@ -1010,13 +1035,14 @@ function homeEdit(on){HOME_EDIT=on;if(on&&navigator.vibrate)try{navigator.vibrat
 function homeOpen(id){
   if(id==='@backup')return openBackup();if(id==='@lock')return appLockSettings();if(id==='@account')return Cloud.openPanel();
   if(id==='w_expense')return addExpense();if(id==='w_loans')return go('loans');if(id==='w_people')return quickMoney('out');if(id==='w_owed')return go('debts');
-  if(id==='w_networth')return go('networth');if(id==='w_due')return go('calendar');
+  if(id==='w_networth')return go('networth');if(id==='w_import')return importStatement();if(id==='w_next3')return go('calendar');if(id==='w_cashleft')return DB.plan.startCash?go('calendar'):setCash();if(id==='w_gold')return go('loans');if(id==='w_goals')return go('goals');if(id==='w_util')return go('cards');if(id==='w_due')return go('calendar');
   if(id==='w_alerts'){const a=homeAlerts();return modal('Alerts',a.length?a.map(t=>`<div class="insight" style="margin:0 0 10px"><div class="n">!</div><div><p style="margin:0">${t}</p></div></div>`).join(''):'<div class="empty">All clear.</div>');}
   go(id);
 }
+function widgetResize(w){const L=homeLayout();const cur=L.sizes[w]||WIDGET_SIZE_DEFAULT[w]||'s';L.sizes[w]={s:'m',m:'l',l:'s'}[cur];DB.meta.homeLayout=Object.assign({},DB.meta.homeLayout||{},{sizes:L.sizes});save();render();}
 function homeSaveOrder(root){
   const ids=g=>[...root.querySelectorAll(`[data-group="${g}"] > [data-id]`)].map(e=>e.dataset.id);
-  DB.meta=DB.meta||{};DB.meta.homeLayout={apps:ids('apps'),dock:ids('dock'),widgets:ids('widgets'),hidden:homeLayout().hidden};save();
+  DB.meta=DB.meta||{};const L0=homeLayout();DB.meta.homeLayout={apps:ids('apps'),dock:ids('dock'),widgets:ids('widgets'),hidden:L0.hidden,whidden:L0.whidden,sizes:L0.sizes};save();
 }
 function homeBind(root){
   let press=null,drag=null,suppressClick=false;
@@ -1024,6 +1050,7 @@ function homeBind(root){
   root.addEventListener('click',e=>{const it=itemOf(e.target);if(!it)return;if(suppressClick||HOME_EDIT){e.preventDefault();suppressClick=false;return;}homeOpen(it.dataset.id);});
   root.addEventListener('pointerdown',e=>{
     const it=itemOf(e.target);if(!it||e.button>0)return;
+    if(e.target.closest&&e.target.closest('.hb-rs')){e.preventDefault();e.stopPropagation();widgetResize(e.target.closest('.hb-rs').dataset.rs);return;}
     if(HOME_EDIT){startDrag(it,e);return;}
     press={it,x:e.clientX,y:e.clientY,t:setTimeout(()=>{suppressClick=true;press=null;homeEdit(true);},480)};
   });
@@ -1059,10 +1086,240 @@ function homeBind(root){
 }
 setInterval(()=>{const c=document.getElementById('hbClock');if(c)c.textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});},15000);
 
+/* ---- STATEMENT / SMS IMPORT: PDF (password ok), CSV or pasted bank SMS → review → expenses ---- */
+const IMP_CATS=[['Food & dining',/swiggy|zomato|restaurant|cafe|hotel|food|bakery|kfc|mcdonald|domino|pizza|tea|coffee/i],['Groceries',/bigbasket|blinkit|zepto|dmart|grocery|supermarket|mart|reliance fresh|more retail|instamart/i],
+ ['Fuel',/petrol|fuel|hpcl|bpcl|iocl|indian oil|bharat petroleum|shell|filling/i],['Transport',/uber|ola|rapido|irctc|metro|railway|bus|redbus|fastag|parking|toll/i],
+ ['Shopping',/amazon|flipkart|myntra|ajio|meesho|nykaa|shop|store|mall|decathlon|croma/i],['Bills & utilities',/electric|kseb|bescom|water|gas|airtel|jio|vodafone|\bvi\b|bsnl|broadband|recharge|dth|bill/i],
+ ['Rent',/rent/i],['Health',/pharma|medical|hospital|clinic|apollo|medplus|doctor|lab|diagnos/i],['Education',/school|college|fees|tuition|course|udemy|byju/i],
+ ['Entertainment',/netflix|prime|hotstar|spotify|bookmyshow|pvr|inox|youtube|game/i]];
+const impCat=t=>{for(const [c,re] of IMP_CATS)if(re.test(t))return c;return 'Other';};
+let IMP_ROWS=[];
+function importStatement(){
+  modal('Import statement',`
+    <p class="muted" style="font-size:12.5px;margin-bottom:12px">Pick a bank statement (PDF or CSV) from Files, or paste bank SMS messages. You review everything before it's added. Nothing leaves your phone unless you turn on AI reading.</p>
+    <button class="btn gold" style="width:100%;margin-bottom:10px" onclick="document.getElementById('impFile').click()">📄 Choose statement file</button>
+    <input type="file" id="impFile" accept=".pdf,.csv,.txt,application/pdf,text/csv,text/plain" style="display:none" onchange="impFile(this.files[0])">
+    <div class="field"><label>…or paste bank SMS / statement text</label><textarea id="impText" rows="4" placeholder="e.g. Rs.450.00 debited from a/c XX1234 on 02-12-26 to SWIGGY"></textarea></div>
+    <label class="list-row" style="cursor:pointer;margin:0 0 10px"><span style="font-size:13px">Use AI to read it<div class="muted" style="font-size:11px">More accurate. Sends the text to Atlas FinServ's AI (cloud accounts only).</div></span><input type="checkbox" id="impAI" ${Cloud.isLocal?'disabled':''} ${DB.meta&&DB.meta.impAI&&!Cloud.isLocal?'checked':''}></label>
+    <button class="btn" style="width:100%" onclick="impParse(document.getElementById('impText').value)">Read pasted text</button>
+    <div id="impMsg" class="muted" style="font-size:12.5px;margin-top:10px"></div>`);
+}
+function loadScript(src){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load the PDF reader — check your connection'));document.head.appendChild(s);});}
+async function pdfText(buf,password){
+  const base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  await loadScript(base+'pdf.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';
+  const doc=await window.pdfjsLib.getDocument({data:buf,password}).promise;let out=[];
+  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();const rows={};
+    tc.items.forEach(it=>{const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push(it);});
+    Object.keys(rows).sort((a,b)=>b-a).forEach(y=>out.push(rows[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ')));}
+  return out.join('\n');
+}
+async function impFile(f){
+  if(!f)return;const msg=document.getElementById('impMsg');if(msg)msg.textContent='Reading '+f.name+'…';
+  try{let text;
+    if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){const buf=new Uint8Array(await f.arrayBuffer());
+      try{text=await pdfText(buf.slice());}catch(e){if(e&&e.name==='PasswordException'){const pw=prompt('This statement is password-protected. Enter its password (often in the bank email):');if(!pw)throw new Error('Password needed');text=await pdfText(buf.slice(),pw);}else throw e;}}
+    else text=await f.text();
+    impParse(text);
+  }catch(e){if(msg)msg.textContent='Could not read it: '+(e.message||e);}
+}
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function impDate(t){
+  let m=t.match(/\b(\d{1,2})[\/\-. ]([A-Za-z]{3}|\d{1,2})[a-z]*[\/\-. ,]+(\d{2,4})\b/);
+  if(m){let d=+m[1],mo=isNaN(+m[2])?MON[m[2].toLowerCase()]:+m[2],y=+m[3];if(y<100)y+=2000;if(mo&&mo<=12&&d<=31)return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+  m=t.match(/\b(20\d\d)-(\d\d)-(\d\d)\b/);if(m)return m[0];return null;
+}
+function impHeuristic(text){
+  const rows=[];let prevBal=null;
+  text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach(line=>{
+    const date=impDate(line);const sms=/debited|credited|spent|sent|received|withdrawn|txn|upi/i.test(line);
+    if(!date&&!sms)return;
+    let amts=[...line.matchAll(/(?:₹|rs\.?|inr)?\s?(\d{1,3}(?:,\d{2,3})*(?:\.\d{1,2})|\d+\.\d{2})(?!\d)/gi)].map(x=>+x[1].replace(/,/g,''));
+    if(!amts.length){const r=line.match(/(?:₹|rs\.?|inr)\s?([\d,]+(?:\.\d+)?)/i);if(r)amts=[+r[1].replace(/,/g,'')];}
+    if(!amts.length)return;
+    let amt=amts.length>=2?amts[amts.length-2]:amts[0],bal=amts.length>=2?amts[amts.length-1]:null;
+    let dir=/\b(dr|debit(ed)?|withdraw(n|al)?|paid|sent|spent|purchase|pos|atm)\b/i.test(line)?'out':/\b(cr|credit(ed)?|received|refund|salary|deposit|reversal)\b/i.test(line)?'in':null;
+    if(!dir&&bal!=null&&prevBal!=null)dir=bal<prevBal?'out':'in';
+    if(bal!=null)prevBal=bal;
+    if(!amt)return;
+    const desc=line.replace(/(?:₹|rs\.?|inr)?\s?[\d,]+\.\d{1,2}/gi,'').replace(/\b\d{1,2}[\/\-. ]([A-Za-z]{3}|\d{1,2})[a-z]*[\/\-. ,]+\d{2,4}\b/g,'').replace(/\s+/g,' ').trim().slice(0,70)||'Transaction';
+    rows.push({date:date||new Date().toISOString().slice(0,10),desc,amount:amt,dir:dir||'out'});
+  });
+  return rows;
+}
+async function impParse(text){
+  const msg=document.getElementById('impMsg');text=(text||'').trim();if(!text){toast('Nothing to read');return;}
+  const useAI=document.getElementById('impAI')&&document.getElementById('impAI').checked;DB.meta=DB.meta||{};DB.meta.impAI=!!useAI;
+  let rows=null;
+  if(useAI){if(msg)msg.textContent='AI is reading your statement…';
+    try{const r=await AI.call('parse',{text:text.slice(0,60000)});rows=(r.rows||[]).filter(x=>x&&x.amount>0).map(x=>({date:x.date||new Date().toISOString().slice(0,10),desc:String(x.desc||'Transaction').slice(0,70),amount:+x.amount,dir:x.dir==='in'?'in':'out',cat:x.category}));}
+    catch(e){if(msg)msg.textContent='AI unavailable ('+(e.message||e)+') — using the built-in reader.';}}
+  if(!rows)rows=impHeuristic(text);
+  const have=new Set((DB.expenses||[]).map(e=>e.date+'|'+e.amount+'|'+(e.note||'')));
+  IMP_ROWS=rows.map(r=>Object.assign(r,{cat:r.cat||impCat(r.desc),pick:r.dir==='out'&&!have.has(r.date+'|'+r.amount+'|'+r.desc),dup:have.has(r.date+'|'+r.amount+'|'+r.desc)}));
+  if(!IMP_ROWS.length){if(msg)msg.textContent='No transactions found. Try the CSV download from your bank, or paste the SMS text.';return;}
+  impReview();
+}
+function impReview(){
+  const cats=_budgetCats();const n=IMP_ROWS.filter(r=>r.pick).length;
+  modal('Review '+IMP_ROWS.length+' transactions',`
+    <p class="muted" style="font-size:12px;margin-bottom:8px">Ticked rows are added as expenses. Money coming in is unticked by default.</p>
+    <div style="max-height:52vh;overflow:auto">${IMP_ROWS.map((r,i)=>`<div class="list-row" style="align-items:flex-start">
+      <div style="min-width:0;flex:1"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" ${r.pick?'checked':''} onchange="IMP_ROWS[${i}].pick=this.checked;document.getElementById('impN').textContent=IMP_ROWS.filter(r=>r.pick).length"><span style="font-size:13px;overflow-wrap:anywhere">${esc0(r.desc)}${r.dup?' <span class="pill">already added</span>':''}<div class="muted" style="font-size:11px">${fmtD(r.date)}</div></span></label>
+      <select style="margin-top:6px;font-size:12px;padding:6px" onchange="IMP_ROWS[${i}].cat=this.value">${cats.map(c=>`<option ${c===r.cat?'selected':''}>${c}</option>`).join('')}</select></div>
+      <span class="num ${r.dir==='in'?'val-green':'val-red'}" style="white-space:nowrap">${r.dir==='in'?'+':'−'}${fmt(r.amount)}</span></div>`).join('')}</div>
+    <button class="btn gold" style="width:100%;margin-top:12px" onclick="impSave()">Add <span id="impN">${n}</span> expenses</button>`);
+}
+function impSave(){
+  const pick=IMP_ROWS.filter(r=>r.pick);DB.expenses=DB.expenses||[];
+  pick.forEach(r=>DB.expenses.push({id:uid(),amount:r.amount,category:r.cat,method:'Bank',scope:'personal',date:r.date,note:r.desc,src:'import'}));
+  save();closeModal();render();toast(`Added ${pick.length} expenses`);
+}
+/* ---- AI (Claude via the Supabase 'ai' function; cloud accounts only) ---- */
+const AI={
+  async call(task,payload){
+    if(Cloud.isLocal||!Cloud.client)throw new Error('AI needs a cloud account');
+    const {data,error}=await Cloud.client.functions.invoke('ai',{body:Object.assign({task},payload||{})});
+    if(error){let m=error.message||String(error);try{const b=await error.context.json();if(b&&b.error)m=b.error;}catch(_){}throw new Error(m);}
+    if(data&&data.error)throw new Error(data.error);return data||{};
+  }
+};
+/* compact money snapshot sent to the AI — totals and names of your own items, no vault data */
+function aiContext(){
+  const m=M(),h=healthScore(),ym=new Date().toISOString().slice(0,7);
+  const byCat={};(DB.expenses||[]).filter(e=>(e.date||'').slice(0,7)===ym).forEach(e=>{byCat[e.category||'Other']=(byCat[e.category||'Other']||0)+e.amount;});
+  return {today:new Date().toISOString().slice(0,10),currency:'INR',monthlyIncome:m.income,monthlyOutflow:m.outflow,surplus:m.surplus,netWorth:m.networth,healthScore:h.score,
+    cashOnHand:DB.plan.startCash||0,cardUtilisation:m.util,
+    loans:(DB.loans||[]).filter(l=>!l.closed).map(l=>({name:l.name,kind:loanKind(l),balance:toINR(l.balance,l.cur),ratePct:l.rate,emi:l.emi||null,dueDate:l.dueDate||null})),
+    cards:(DB.cards||[]).map(c=>({name:c.name,balance:c.balance,limit:c.limit})),
+    emis:(DB.emis||[]).map(e=>({name:e.name,amount:e.amount})),subscriptionsMonthly:m.subOut,
+    goals:(DB.goals||[]).map(g=>({name:g.name,target:g.target,saved:g.saved})),
+    peopleOweMe:peopleOwed(),iOwePeople:peopleIOwe(),
+    spendThisMonthByCategory:byCat,spendAlerts:spendAlerts().map(a=>a.text),budgets:DB.plan.budgets||{},
+    next30DaysDues:upcoming().filter(p=>p.due!=null&&p.due<=30).map(p=>({name:p.name,amount:p.amount,inDays:p.due}))};
+}
+/* category spend running well above the usual (last 3 months' average) */
+function spendAlerts(){
+  const now=new Date(),ym=now.toISOString().slice(0,7),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),dom=now.getDate();
+  const months=[1,2,3].map(i=>{const d=new Date(now.getFullYear(),now.getMonth()-i,1);return d.toISOString().slice(0,7);});
+  const sum=(mo)=>{const o={};(DB.expenses||[]).filter(e=>(e.date||'').slice(0,7)===mo).forEach(e=>{const k=e.category||'Other';o[k]=(o[k]||0)+e.amount;});return o;};
+  const cur=sum(ym),past=months.map(sum),out=[];
+  Object.keys(cur).forEach(k=>{const hist=past.map(p=>p[k]||0).filter(v=>v>0);if(hist.length<1)return;const avg=hist.reduce((a,b)=>a+b,0)/hist.length;
+    const proj=cur[k]/dom*dim;if(dom>=5&&proj>avg*1.3&&proj-avg>1000)out.push({cat:k,pct:Math.round((proj/avg-1)*100),text:`${k} is heading ${Math.round((proj/avg-1)*100)}% above your usual (${fmt(Math.round(proj))} vs ${fmt(Math.round(avg))} a month).`});
+    else if(cur[k]>avg*1.3&&cur[k]-avg>1000)out.push({cat:k,pct:Math.round((cur[k]/avg-1)*100),text:`${k} is already ${Math.round((cur[k]/avg-1)*100)}% above your monthly average.`});});
+  return out.sort((a,b)=>b.pct-a.pct);
+}
+let AI_CHAT=[];
+function advAI(main){
+  const c=el('div','card');c.style.marginBottom='16px';
+  if(Cloud.isLocal){c.innerHTML=`<div class="sectit" style="margin:0 0 8px">Ask Atlas AI</div><p class="muted" style="font-size:13px">The AI chat and monthly review need a cloud account (your numbers are read by Claude AI through your account). Phone-only mode keeps everything offline. The insights below still work.</p>`;main.appendChild(c);return;}
+  const ok=DB.meta&&DB.meta.aiOk;
+  if(!ok){c.innerHTML=`<div class="sectit" style="margin:0 0 8px">Ask Atlas AI</div><p class="muted" style="font-size:13px;margin-bottom:12px">Ask anything about your money — “Can I afford a ₹40k phone this month?”, “Which loan should I close first?”. To answer, a summary of your numbers (totals, loans, cards, goals, this month's spending — never your vault) is sent to Claude AI. It isn't stored or used for training.</p><button class="btn gold" onclick="DB.meta.aiOk=1;save();render()">Turn on AI</button>`;main.appendChild(c);return;}
+  c.innerHTML=`<div class="sectit" style="margin:0 0 10px">Ask Atlas AI <small><a style="cursor:pointer" onclick="DB.meta.aiOk=0;AI_CHAT=[];save();render()">turn off</a></small></div>
+    <div id="aiLog" style="max-height:48vh;overflow:auto;margin-bottom:10px">${AI_CHAT.length?AI_CHAT.map(aiBubble).join(''):`<div class="muted" style="font-size:12.5px">Try: ${['Can I afford a ₹40k phone this month?','Which loan should I close first?','Where am I overspending?'].map(q=>`<span class="chip" style="cursor:pointer;margin:4px 4px 0 0;display:inline-block" onclick="aiAsk('${q}')">${q}</span>`).join('')}</div>`}</div>
+    <div style="display:flex;gap:8px"><input id="aiQ" placeholder="Ask about your money…" onkeydown="if(event.key==='Enter')aiAsk()" style="flex:1;min-width:0"><button class="btn gold" onclick="aiAsk()">Ask</button></div>`;
+  main.appendChild(c);
+  // monthly review
+  const ym=new Date().toISOString().slice(0,7),rv=DB.meta.aiReview;const r=el('div','card');r.style.marginBottom='16px';
+  r.innerHTML=`<div class="sectit" style="margin:0 0 10px">Monthly review <small>${new Date().toLocaleDateString('en-IN',{month:'long',year:'numeric'}).toUpperCase()}</small></div>`+
+    (rv&&rv.month===ym?`<div class="ai-md" style="font-size:13.5px;line-height:1.55">${aiMd(rv.text)}</div><button class="btn sm" style="margin-top:10px" onclick="aiReview(true)">Refresh</button>`
+      :`<p class="muted" style="font-size:13px;margin-bottom:10px">A short write-up: what changed, where money leaked, and 3 actions for this month.</p><button class="btn gold sm" onclick="aiReview()">Write my review</button>`);
+  main.appendChild(r);
+}
+const aiMd=t=>esc0(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*(.+)$/gm,'<b>$1</b>').replace(/^[-•]\s+/gm,'• ').replace(/\n/g,'<br>');
+const aiBubble=x=>`<div style="margin:0 0 10px;${x.r==='u'?'text-align:right':''}"><div style="display:inline-block;max-width:92%;text-align:left;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.5;background:${x.r==='u'?'var(--gold-dim)':'rgba(255,255,255,.05)'}">${x.r==='u'?esc0(x.t):aiMd(x.t)}</div></div>`;
+async function aiAsk(q){
+  const inp=document.getElementById('aiQ');q=(q||(inp&&inp.value)||'').trim();if(!q)return;if(inp)inp.value='';
+  AI_CHAT.push({r:'u',t:q});AI_CHAT.push({r:'a',t:'…thinking'});aiPaint();
+  try{const res=await AI.call('chat',{context:aiContext(),messages:AI_CHAT.slice(0,-1).slice(-12).map(x=>({role:x.r==='u'?'user':'assistant',content:x.t}))});AI_CHAT[AI_CHAT.length-1].t=res.text||'(no answer)';}
+  catch(e){AI_CHAT[AI_CHAT.length-1].t='Sorry — the AI is not available right now ('+(e.message||e)+').';}
+  aiPaint();
+}
+function aiPaint(){const l=document.getElementById('aiLog');if(!l)return;l.innerHTML=AI_CHAT.map(aiBubble).join('');l.scrollTop=l.scrollHeight;}
+async function aiReview(force){
+  toast('Writing your review…');
+  try{const res=await AI.call('review',{context:aiContext()});DB.meta.aiReview={month:new Date().toISOString().slice(0,7),text:res.text||''};save();render();}
+  catch(e){toast('AI not available: '+(e.message||e));}
+}
+/* what-if: extra monthly payment on one loan */
+function payoff(bal,ratePct,pay){const r=ratePct/1200;let m=0,int=0;if(pay<=bal*r)return null;while(bal>0&&m<600){const i=bal*r;int+=i;bal=bal+i-pay;m++;}return {months:m,interest:Math.round(int)};}
+function advWhatIf(main){
+  const loans=(DB.loans||[]).filter(l=>!l.closed&&l.balance>0&&l.rate>0);if(!loans.length)return;
+  const c=el('div','card');c.style.marginTop='16px';
+  c.innerHTML=`<div class="sectit" style="margin:0 0 12px">What if… <small>PAY EXTRA EACH MONTH</small></div>
+    <div class="field"><label>Loan</label><select id="wiL" onchange="whatIf()">${loans.map(l=>`<option value="${l.id}">${esc0(l.name)} · ${l.rate}%</option>`).join('')}</select></div>
+    <div class="field"><label>Extra per month: <b id="wiXv">₹5,000</b></label><input type="range" id="wiX" min="0" max="50000" step="500" value="5000" oninput="whatIf()" style="width:100%"></div>
+    <div id="wiOut"></div>`;
+  main.appendChild(c);whatIf();
+}
+function whatIf(){
+  const l=(DB.loans||[]).find(x=>x.id===(document.getElementById('wiL')||{}).value);const out=document.getElementById('wiOut');if(!l||!out)return;
+  const x=+document.getElementById('wiX').value;document.getElementById('wiXv').textContent=fmt(x);
+  const bal=toINR(l.balance,l.cur),base=+l.emi||Math.max(Math.round(bal*l.rate/1200*1.5),Math.round(bal/60));
+  const a=payoff(bal,l.rate,base),b=payoff(bal,l.rate,base+x);
+  out.innerHTML=!a?`<p class="muted" style="font-size:13px">Add this loan's EMI to see the payoff timeline.</p>`:
+   `<div class="grid g2" style="gap:10px"><div><div class="lbl">Now (${fmt(base)}/mo)</div><div class="kpi sm">${Math.floor(a.months/12)}y ${a.months%12}m</div><div class="sub">${fmt(a.interest)} interest</div></div>
+    <div><div class="lbl">With +${fmt(x)}</div><div class="kpi sm val-green">${Math.floor(b.months/12)}y ${b.months%12}m</div><div class="sub">${fmt(b.interest)} interest</div></div></div>
+    <p style="margin-top:10px;font-size:13.5px">You'd be debt-free <b>${a.months-b.months} months sooner</b> and save <b class="val-green">${fmt(a.interest-b.interest)}</b> in interest.</p>`;
+}
+function advSpend(main){
+  const al=spendAlerts();if(!al.length)return;const c=el('div','card');c.style.marginTop='16px';
+  c.innerHTML=`<div class="sectit" style="margin:0 0 12px">Spending alerts</div>`+al.map(a=>`<div class="insight"><div class="n">!</div><div><p style="margin:0">${a.text}</p></div></div>`).join('');main.appendChild(c);
+}
+/* ---- MONTHLY PDF REPORT (jsPDF, built on the phone) ---- */
+async function monthlyReport(){
+  toast('Building your report…');
+  try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');}catch(e){toast(e.message);return;}
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'a4'});const W=595,L=48;let y=56;
+  const m=M(),h=healthScore(),now=new Date(),ym=now.toISOString().slice(0,7),mon=now.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  const R=n=>'Rs '+Math.round(n||0).toLocaleString('en-IN');   // built-in PDF fonts have no ₹ glyph
+  const clean=t=>String(t==null?'':t).replace(/[^\x20-\x7E]/g,'').trim();
+  const page=()=>{if(y>770){doc.addPage();y=56;}};
+  const h1=t=>{y+=12;page();doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(150,115,50);doc.text(t,L,y);y+=8;doc.setDrawColor(220,200,160);doc.line(L,y,W-L,y);y+=18;doc.setTextColor(30,30,30);};
+  const row=(a,b,bold)=>{page();doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(10.5);doc.text(clean(a).slice(0,70),L,y);doc.text(String(b),W-L,y,{align:'right'});y+=17;};
+  doc.setFont('helvetica','bold');doc.setFontSize(22);doc.text('Atlas FinServ',L,y);y+=22;
+  doc.setFontSize(12);doc.setFont('helvetica','normal');doc.setTextColor(110,110,110);doc.text('Monthly report - '+mon+(myName()?' - '+clean(myName()):''),L,y);y+=30;doc.setTextColor(30,30,30);
+  h1('Overview');
+  row('Health score',h.score+' / 100',true);row('Net worth',R(m.networth));row('Monthly income',R(m.income));row('Monthly outflow (EMIs, subscriptions, plans)',R(m.outflow));row('Surplus',R(m.surplus),true);
+  row('Card utilisation',m.util+'%');row('Owed to you',R(peopleOwed()));row('You owe people',R(peopleIOwe()));
+  const cat={};(DB.expenses||[]).filter(e=>(e.date||'').slice(0,7)===ym).forEach(e=>{cat[e.category||'Other']=(cat[e.category||'Other']||0)+e.amount;});
+  const ks=Object.keys(cat).sort((a,b)=>cat[b]-cat[a]);
+  h1('Spending this month');
+  if(ks.length){ks.forEach(k=>{const cap=budgetCap(k);row(k+(cap?'  (budget '+R(cap)+')':''),R(cat[k])+(cap&&cat[k]>cap?'  OVER':''));});row('Total',R(sumBy(ks,k=>cat[k])),true);}else row('No expenses logged','');
+  const al=spendAlerts();if(al.length){h1('Spending alerts');al.forEach(a=>{page();doc.setFontSize(10.5);doc.setFont('helvetica','normal');doc.text(doc.splitTextToSize('- '+clean(a.text).replace('Rs','Rs'),W-2*L),L,y);y+=17;});}
+  const loans=(DB.loans||[]).filter(l=>!l.closed);if(loans.length){h1('Loans');loans.forEach(l=>row(l.name+(l.rate?'  @ '+l.rate+'%':'')+(l.dueDate?'  due '+fmtD(l.dueDate):''),R(toINR(l.balance,l.cur))));row('Total',R(sumBy(loans,l=>toINR(l.balance,l.cur))),true);}
+  if((DB.cards||[]).length){h1('Cards');DB.cards.forEach(c=>row(c.name+(c.limit?'  (limit '+R(c.limit)+')':''),R(c.balance)));}
+  const up=upcoming().filter(p=>p.due!=null&&p.due>=0&&p.due<=30).sort((a,b)=>a.due-b.due);if(up.length){h1('Due in the next 30 days');up.forEach(p=>row(p.name+'  - '+(p.due===0?'today':'in '+p.due+' days'),R(p.amount)));}
+  if((DB.goals||[]).length){h1('Goals');DB.goals.forEach(g=>row(g.name,R(g.saved)+' of '+R(g.target)+'  ('+Math.min(100,Math.round(g.saved/Math.max(1,g.target)*100))+'%)'));}
+  if(DB.meta&&DB.meta.aiReview&&DB.meta.aiReview.month===ym){h1('AI review');doc.setFont('helvetica','normal');doc.setFontSize(10.5);
+    doc.splitTextToSize(clean(DB.meta.aiReview.text.replace(/\*\*/g,'').replace(/₹/g,'Rs ')),W-2*L).forEach(t=>{page();doc.text(t,L,y);y+=15;});}
+  doc.setFontSize(8.5);doc.setTextColor(150,150,150);doc.text('Generated '+now.toLocaleString('en-IN')+' by Atlas FinServ',L,815);
+  const blob=doc.output('blob'),name='atlas-report-'+ym+'.pdf',file=new File([blob],name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Atlas FinServ report '+mon});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();toast('Report saved');
+}
+/* ---- DUE-DATE PUSH NOTIFICATIONS (cloud accounts; server checks dues daily at 9am IST) ---- */
+const VAPID_PUBLIC='BJscN_fL6TaHbptSsqDBVigF8xLTTnGKFTvLWTVuCTq-bltoWUDZVPxA7ScXDytNkdBqu1cBsYcbqQdrr3OXEac';
+const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+async function pushState(){if(!pushSupported())return 'unsupported';try{const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();return s?'on':'off';}catch(e){return 'off';}}
+async function pushToggle(on){
+  if(Cloud.isLocal){toast('Notifications need a cloud account — the reminder check runs on the server');return;}
+  if(!pushSupported()){toast(/iPhone|iPad/.test(navigator.userAgent)?'Add Atlas FinServ to your Home Screen first (Share → Add to Home Screen), then turn this on from there':'This browser can\'t show notifications');render();return;}
+  try{const reg=await navigator.serviceWorker.ready;
+    if(on){if(await Notification.requestPermission()!=='granted'){toast('Notifications were blocked — allow them in Settings');render();return;}
+      const k=Uint8Array.from(atob(VAPID_PUBLIC.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+      const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});const j=sub.toJSON();
+      const {error}=await Cloud.client.from('push_subs').upsert({user_id:Cloud.uid,endpoint:j.endpoint,sub:j},{onConflict:'endpoint'});if(error)throw error;
+      toast('Due-date reminders on — 2 days before, the day before and on the day');}
+    else{const sub=await reg.pushManager.getSubscription();if(sub){await Cloud.client.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe();}toast('Reminders off');}
+  }catch(e){toast('Could not change reminders: '+(e.message||e));}
+  render();
+}
 /* ---- AI ADVISOR ---- */
 function vAdvisor(){
   const m=M(),h=healthScore();const main=$('#main');
-  main.innerHTML=header('AI Advisor','Personalised analysis of your money',`<span class="chip gold">✦ Smart Insights</span>`);
+  main.innerHTML=header('AI Advisor','Personalised analysis of your money',`<span class="chip gold" style="cursor:pointer" onclick="monthlyReport()">📄 PDF report</span>`);
+  advAI(main);
   // gauge + breakdown
   const g=el('div','grid g2');g.style.gap='16px';
   const ang=h.score/100*270-135;
@@ -1097,6 +1354,7 @@ function vAdvisor(){
   tm.innerHTML=`<div class="sectit" style="margin:0 0 14px">Top Moves</div>`+
     moves.map((x,i)=>`<div class="insight"><div class="n">${i+1}</div><div><h4>${x.t}</h4><p>${x.b}</p></div></div>`).join('');
   main.appendChild(tm);
+  advSpend(main);advWhatIf(main);
 }
 function buildInsights(m,h){
   const out=[];
@@ -1168,6 +1426,7 @@ function vPerson(){
       <button class="btn sm gold" onclick="addEntry('${p.id}','out')">↑ I gave money</button>
       <button class="btn sm" onclick="addEntry('${p.id}','in')">↓ I got money</button>
       <button class="btn sm" onclick="sendStatement('${p.id}')">📤 Send statement</button>
+      <button class="btn sm" onclick="shareLedger('${p.id}')">🔗 Share live link</button>
       <button class="btn sm" onclick="editPerson('${p.id}')">Edit</button>
       <button class="btn sm danger" onclick="delPerson('${p.id}')">Delete</button>
     </div>`;
@@ -1192,6 +1451,23 @@ function vPerson(){
 /* ---- SEND STATEMENT (image → share sheet / WhatsApp) ---- */
 const STMT_MAX_ROWS=120;
 function myName(){const n=((DB.profile||{}).name||'').trim();return /^atlas( finserv)?$/i.test(n)?'':n;}
+/* shared ledger: the whole statement rides in the link's #fragment (compressed) — never sent to a server */
+async function shareLedger(id){
+  const p=(DB.people||[]).find(x=>x.id===id);if(!p)return;
+  if(!(p.entries||[]).length){toast('No transactions to share yet');return;}
+  if(!myName()){sendStatement(id);return;}
+  const d={from:myName(),to:p.name,cur:p.cur||'INR',at:new Date().toISOString(),upi:(DB.profile&&DB.profile.upi)||'',
+    e:[...p.entries].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(e=>[e.date,e.dir==='out'?'o':'i',e.amount,(e.note||'').slice(0,60)])};
+  // from the friend's side: 'o' = I gave them (they owe me)
+  const s=new Blob([JSON.stringify(d)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  const u=new Uint8Array(await new Response(s).arrayBuffer());let t='';u.forEach(c=>t+=String.fromCharCode(c));
+  const url=location.origin+'/ledger.html#'+btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const n=pNet(p),msg=`Hi ${p.name}, here's our running balance${n?' ('+(n>0?'you owe me ':'I owe you ')+fmtC(Math.abs(n),p.cur)+')':''}: ${url}`;
+  modal('Share live link',`<p class="muted" style="font-size:12.5px;margin-bottom:12px">${esc0(p.name)} can open this link to see every entry and the balance. The details live only inside the link. Send a new link after you add entries.</p>
+    <div class="field"><label>Your UPI ID (optional, adds a “Settle up” button)</label><input id="upiId" value="${esc0((DB.profile&&DB.profile.upi)||'')}" placeholder="name@bank" onchange="DB.profile=DB.profile||{};DB.profile.upi=this.value.trim();save();shareLedger('${id}')"></div>
+    <a class="btn gold" style="display:block;text-align:center;width:100%" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Send on WhatsApp</a>
+    <button class="btn" style="width:100%;margin-top:8px" onclick="navigator.clipboard.writeText(${JSON.stringify(url).replace(/"/g,'&quot;')}).then(()=>toast('Link copied'))">Copy link</button>`);
+}
 function sendStatement(id){
   const p=(DB.people||[]).find(x=>x.id===id);if(!p)return;
   if(!(p.entries||[]).length){toast('No transactions to send yet');return;}
@@ -1328,9 +1604,12 @@ function vSettings(){
   sec('Home screen',
     `<p class="muted" style="font-size:12.5px;margin-bottom:10px">Untick apps you don't use to hide them from Home. They stay in the side menu.</p>`+
     `<div class="st-apps">${HOME_APPS.filter(a=>a[0]!=='settings').map(a=>`<label class="st-app"><input type="checkbox" ${hidden.includes(a[0])?'':'checked'} onchange="setAppHidden('${a[0]}',!this.checked)"> <span>${a[2]}</span> ${a[1]}</label>`).join('')}</div>`+
+    `<p class="muted" style="font-size:12.5px;margin:14px 0 10px">Widgets on Home (in edit mode tap S/M/L on a widget to resize):</p><div class="st-apps">${HOME_WIDGETS.map(w=>`<label class="st-app"><input type="checkbox" ${((DB.meta.homeLayout||{}).whidden||[]).includes(w)?'':'checked'} onchange="setWidgetHidden('${w}',!this.checked)"> ${WIDGET_NAMES[w]}</label>`).join('')}</div>`+
     `<div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm" onclick="resetHome()">Reset home layout</button></div>`);
+  sec('Notifications',`<label class="list-row" style="cursor:pointer;margin:0"><span>Due-date reminders<div class="muted" style="font-size:11.5px">Loans, EMIs, card bills, subscriptions and renewals — 2 days before, the day before and on the day.${Cloud.isLocal?' Needs a cloud account.':''}</div></span><input type="checkbox" id="pushTg" onchange="pushToggle(this.checked)" ${Cloud.isLocal?'disabled':''}></label>`);
+  pushState().then(st=>{const c=document.getElementById('pushTg');if(c){c.checked=st==='on';if(st==='unsupported'&&!/iPhone|iPad/.test(navigator.userAgent))c.disabled=true;}});
   sec('Security',
-    row('App lock (PIN / fingerprint)',DB.meta.pinHash?'On':'Off','appLockSettings()')+
+    row('App lock (PIN / '+bioName()+')',DB.meta.pinHash?'On':'Off','appLockSettings()')+
     `<div class="list-row"><span>Vault auto-lock</span><select onchange="setAutoLock(this.value)" style="width:auto">${[0,1,5,15,30].map(x=>`<option value="${x}" ${x===mins?'selected':''}>${x?x+' min':'Off'}</option>`).join('')}</select></div>`);
   sec('Appearance',
     `<label class="list-row" style="cursor:pointer;margin:0"><span>Liquid glass<div class="muted" style="font-size:11.5px">Glass surfaces and the refracting Home dock, on this device. Turn off if the app feels slow.</div></span><input type="checkbox" ${Glass.enabled()?'checked':''} onchange="Glass.set(this.checked)" style="width:20px;height:20px;accent-color:var(--gold)"></label>`);
@@ -1338,6 +1617,8 @@ function vSettings(){
     row('Exchange rates (AED, SAR)','1 AED = ₹'+fxRate('AED'),'fxSettings()')+
     `<div class="list-row"><span>Today's 24K gold rate / gram ₹</span><input type="number" inputmode="decimal" value="${(DB.plan&&DB.plan.goldRate)||''}" style="width:120px" onchange="DB.plan.goldRate=+this.value||0;save();toast('Gold rate saved')"></div>`);
   sec('Data',
+    row('Monthly PDF report',new Date().toLocaleDateString('en-IN',{month:'short'}),'monthlyReport()')+
+    row('Import bank statement','PDF · CSV · SMS','importStatement()')+
     row('Backup &amp; restore',DB.meta.lastBackup?'last '+fmtD(DB.meta.lastBackup):'never','openBackup()'));
   sec('About',
     row('What\'s new','v'+APP_VERSION,'showWhatsNew(true)'));
@@ -1345,8 +1626,9 @@ function vSettings(){
 function setAppHidden(id,hide){
   const L=homeLayout();let h=(DB.meta.homeLayout&&DB.meta.homeLayout.hidden)||[];
   h=hide?[...new Set([...h,id])]:h.filter(x=>x!==id);
-  DB.meta.homeLayout={apps:L.apps,dock:L.dock,widgets:L.widgets,hidden:h};save();
+  DB.meta.homeLayout={apps:L.apps,dock:L.dock,widgets:L.widgets,hidden:h,whidden:L.whidden,sizes:L.sizes};save();
 }
+function setWidgetHidden(w,hide){const L=homeLayout();let h=L.whidden||[];h=hide?[...new Set([...h,w])]:h.filter(x=>x!==w);DB.meta.homeLayout=Object.assign({},DB.meta.homeLayout||{},{whidden:h});save();}
 function resetHome(){if(!confirm('Put all apps back in their original places?'))return;DB.meta.homeLayout=null;save();render();toast('Home layout reset');}
 
 /* ---- LOANS (bank loans by type: gold, car, home…; gold loans track pledge, interest to due, photos) ---- */
@@ -2180,6 +2462,7 @@ function saveClaim(id){const c=DB.chits.find(x=>x.id===id);const amt=+$('#cla').
 
 /* ---- WHAT'S NEW ---- */
 const CHANGELOG=[
+ {v:'1.28.0',notes:['<b>Fewer, smarter apps</b>: Insights (Summary, Details, AI Advisor), Loans + Repayment plan, Recurring (Subscriptions + Renewals) and Vault (Documents, Cards, Logins) are now one icon each with tabs. Biz vs Personal, Compliance and Chits are hidden (turn them back on in Settings).','<b>Ask Atlas AI</b> in the Advisor: chat about your money, plus a monthly review, what-if payoff slider and spending alerts.','<b>Import statement</b>: the new + widget opens Files for a bank PDF/CSV (password-protected PDFs work) or pasted bank SMS; review before adding.','New widgets: Next 3 dues, Cash till salary, Gold loan due, Goal rings, Card use. In edit mode tap S/M/L to resize; choose widgets in Settings.','<b>Due-date notifications</b> (Settings → Notifications), <b>share a live ledger link</b> with a person (with UPI settle-up), <b>budget rollover</b>, <b>Face ID</b> for the vault, and a <b>monthly PDF report</b>.']},
  {v:'1.27.3',notes:['Phone layout fixes: nothing spills past the screen edge any more, and the outflow calendar fits neatly in 7 even columns.']},
  {v:'1.27.2',notes:['Cloud accounts no longer auto-download a weekly backup or show backup reminders — your data is already saved in the cloud. You can still turn auto-backup on in Backup.']},
  {v:'1.27.1',notes:['Debts &amp; Dues is now <b>Borrow &amp; Lend</b>.','The Home tile <b>Lent or received</b> is a shortcut: choose lent or received, search a person, enter the amount. You can add a new person right there.']},
@@ -2240,7 +2523,7 @@ function showWhatsNew(force){
 }
 
 /* ---- CASH-FLOW CALENDAR ---- */
-function forecast(days){
+function cashForecast(days){
   days=days||60;
   const start=new Date();start.setHours(0,0,0,0);
   const end=new Date(start);end.setDate(end.getDate()+days);
@@ -2302,7 +2585,7 @@ function vCal(){
     <div class="muted" style="font-size:12.5px;margin:6px 0 12px">Atlas FinServ can't ring alarms on its own when it's closed, but it can drop all your due dates into your phone's calendar with alerts <b>2 days before, 1 day before, and on the day</b>. Your calendar then notifies you reliably — even when Atlas FinServ isn't open.</div>
     <button class="btn gold sm" onclick="exportReminders()">⏰ Add reminders to calendar</button>`;
   main.appendChild(rem);
-  const f=forecast(60);
+  const f=cashForecast(60);
   const top=el('div','grid g3');
   top.innerHTML=kpi('Cash now',fmtL(f.start),'set via ⚙','val-gold')+
     kpi('Lowest point',fmtL(f.low.bal),f.low.bal<0?'goes negative '+f.low.date.toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'on '+f.low.date.toLocaleDateString('en-IN',{day:'numeric',month:'short'}),f.low.bal<0?'val-red':'val-green')+
@@ -2460,7 +2743,7 @@ function vLife(){
   if(bkeys.length){
     const bc=el('div','card');bc.style.marginTop='16px';
     bc.innerHTML=`<div class="sectit" style="margin:0 0 14px">Budgets <small>${new Date().toLocaleDateString('en-IN',{month:'long'}).toUpperCase()}</small></div>`+
-      bkeys.map(k=>{const spent=cat[k]||0;const cap=budgets[k];const pct=Math.min(100,Math.round(spent/cap*100));const over=spent>cap;const bcls=over?'red':pct>=80?'amber':'green';
+      bkeys.map(k=>{const spent=cat[k]||0;const cap=budgetCap(k);const pct=Math.min(100,Math.round(spent/cap*100));const over=spent>cap;const bcls=over?'red':pct>=80?'amber':'green';
         return `<div style="margin-bottom:14px"><div class="list-row" style="border:none;padding:0 0 6px"><span>${k}</span><span class="num ${over?'val-red':''}">${fmt(spent)} <span class="muted" style="font-size:11px">/ ${fmt(cap)}</span></span></div><div class="bar ${bcls}"><span data-w="${pct}%" style="width:0"></span></div>${over?`<div class="muted" style="font-size:11px;margin-top:4px;color:var(--red)">Over by ${fmt(spent-cap)}</div>`:''}</div>`;}).join('');
     main.appendChild(bc);
   }
@@ -2490,8 +2773,13 @@ function setBudgets(){
   modal('Monthly budgets',`
    <p class="muted" style="font-size:12.5px;margin-bottom:12px">Set a monthly cap per category — leave blank for no cap. You'll see progress bars and a gentle warning as you approach each one.</p>
    ${cats.map((c,i)=>`<div class="field" style="margin:0 0 8px"><label>${c}</label><input type="number" id="bud${i}" placeholder="no cap" value="${b[c]||''}"></div>`).join('')}
+   <label class="list-row" style="cursor:pointer;margin:8px 0 0"><span style="font-size:13px">Roll over unspent money<div class="muted" style="font-size:11px">What you don't spend this month is added to next month's cap.</div></span><input type="checkbox" id="budRoll" ${DB.plan.budgetRollover?'checked':''}></label>
    <button class="btn gold" style="width:100%;margin-top:8px" onclick="saveBudgets()">Save budgets</button>`);}
-function saveBudgets(){const cats=_budgetCats();const b={};cats.forEach((c,i)=>{const el=document.getElementById('bud'+i);const v=el?+el.value||0:0;if(v>0)b[c]=v;});DB.plan.budgets=b;save();closeModal();render();toast('Budgets saved');}
+/* rollover: unspent budget from last month is added to this month's cap */
+function budgetCap(k){const cap=(DB.plan.budgets||{})[k]||0;if(!cap||!DB.plan.budgetRollover)return cap;
+  const d=new Date();const lm=new Date(d.getFullYear(),d.getMonth()-1,1).toISOString().slice(0,7);
+  const spent=sumBy((DB.expenses||[]).filter(e=>(e.date||'').slice(0,7)===lm&&(e.category||'Other')===k),e=>e.amount);return cap+Math.max(0,cap-spent);}
+function saveBudgets(){const cats=_budgetCats();const b={};cats.forEach((c,i)=>{const el=document.getElementById('bud'+i);const v=el?+el.value||0:0;if(v>0)b[c]=v;});DB.plan.budgets=b;DB.plan.budgetRollover=!!(document.getElementById('budRoll')||{}).checked;save();closeModal();render();toast('Budgets saved');}
 function clearExpenses(){modal('Clear all spending?',`
    <p class="muted" style="font-size:13px;margin-bottom:16px">This permanently deletes all <b style="color:var(--txt)">${(DB.expenses||[]).length}</b> logged expenses. This can't be undone.</p>
    <button class="btn danger" style="width:100%;margin-bottom:8px" onclick="confirmClearExpenses()">Delete all expenses</button>
@@ -2806,7 +3094,7 @@ function saveZakat(){DB.plan.zCash=+$('#zc').value||0;DB.plan.zBiz=+$('#zb').val
 async function sha256(s){const h=await crypto.subtle.digest('SHA-256',enc.encode(s));return b64(h);}
 const bioSupported=()=>!!(window.PublicKeyCredential&&navigator.credentials);
 async function bioRegister(){
-  if(!bioSupported()){toast('Fingerprint not supported on this device');return;}
+  if(!bioSupported()){toast(bioName()+' not supported on this device');return;}
   try{
     const cred=await navigator.credentials.create({publicKey:{
       challenge:crypto.getRandomValues(new Uint8Array(32)),
@@ -2816,8 +3104,45 @@ async function bioRegister(){
       authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},
       timeout:60000,attestation:'none'
     }});
-    DB.meta.bioCredId=b64(cred.rawId);save();closeModal();toast('Fingerprint unlock enabled');
-  }catch(e){toast('Could not enable fingerprint');}
+    DB.meta.bioCredId=b64(cred.rawId);save();closeModal();toast(bioName()+' unlock enabled');
+  }catch(e){toast('Could not enable '+bioName()+'');}
+}
+/* Face ID / fingerprint for the vault: WebAuthn PRF gives a device secret that wraps the vault PIN (kept on this device only) */
+const bioName=()=>/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?'Face ID':'fingerprint';
+const bioIcon=()=>bioName()==='Face ID'?'☺':'☝';
+const vbioGet=()=>{try{return JSON.parse(localStorage.getItem('atlasVaultBio')||'null');}catch(e){return null;}};
+async function prfKey(credId,salt,create){
+  const ext={prf:{eval:{first:salt}}};
+  const a=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:credId}],userVerification:'required',timeout:60000,extensions:ext}});
+  const r=a.getClientExtensionResults().prf;if(!r||!r.results||!r.results.first)throw new Error('no prf');
+  return crypto.subtle.importKey('raw',r.results.first,'AES-GCM',false,['encrypt','decrypt']);
+}
+async function vaultBioEnable(pw){
+  try{const salt=crypto.getRandomValues(new Uint8Array(32));
+    const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Atlas FinServ'},
+      user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'atlas-vault',displayName:'Atlas FinServ vault'},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
+      timeout:60000,attestation:'none',extensions:{prf:{eval:{first:salt}}}}});
+    const ce=cred.getClientExtensionResults().prf;if(!ce||ce.enabled===false)throw new Error('This device can\'t use '+bioName()+' for the vault yet (needs iOS 18 / recent Android)');
+    const key=await prfKey(cred.rawId,salt);const iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(pw));
+    localStorage.setItem('atlasVaultBio',JSON.stringify({id:b64(cred.rawId),salt:b64(salt),iv:b64(iv),ct:b64(ct)}));
+    closeModal();toast(bioName()+' unlock on for the vault');
+  }catch(e){closeModal();toast(e.message&&/device/.test(e.message)?e.message:'Could not turn on '+bioName());}
+}
+function vaultBioOffer(pw){
+  if(vbioGet()||!bioSupported()||localStorage.getItem('atlasVaultBioAsked'))return;
+  try{localStorage.setItem('atlasVaultBioAsked','1');}catch(e){}
+  window._vbPw=pw;
+  modal('Unlock with '+bioName()+'?',`<p class="muted" style="font-size:13px;margin-bottom:14px">Open the vault with ${bioName()} on this phone instead of typing your PIN. Your PIN still works.</p>
+    <button class="btn gold" style="width:100%" onclick="vaultBioEnable(window._vbPw);window._vbPw=null">${bioIcon()} Turn on ${bioName()}</button>
+    <button class="btn" style="width:100%;margin-top:8px" onclick="window._vbPw=null;closeModal()">Not now</button>`);
+}
+async function vaultBioUnlock(){
+  const v=vbioGet();if(!v)return;
+  try{const key=await prfKey(unb64(v.id),unb64(v.salt));const pw=dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},key,unb64(v.ct)));
+    if(await unlockVault(pw)){resetIdle();render();toast('Vault unlocked');}else{localStorage.removeItem('atlasVaultBio');toast('PIN changed — enter it once to turn '+bioName()+' back on');}
+  }catch(e){toast(bioName()+' didn\'t work — use your PIN');}
 }
 async function bioUnlock(){
   if(!DB.meta.bioCredId||!bioSupported())return false;
@@ -2876,8 +3201,8 @@ function showAppLock(){
     d.innerHTML=`<div class="card" style="max-width:340px;width:100%;text-align:center;padding:28px 24px">
       <div id="bioIcon" style="font-size:52px;margin-bottom:6px;cursor:pointer" onclick="tryBio(false)">☝</div>
       <h3 style="font-family:var(--serif);font-size:22px">Atlas FinServ locked</h3>
-      <p id="lockMsg" class="muted" style="margin:6px 0 20px;font-size:13px">Tap to unlock with fingerprint</p>
-      <button id="bioBtn" class="btn gold" style="width:100%" onclick="tryBio(false)">☝ Unlock with fingerprint</button>
+      <p id="lockMsg" class="muted" style="margin:6px 0 20px;font-size:13px">Tap to unlock with ${bioName()}</p>
+      <button id="bioBtn" class="btn gold" style="width:100%" onclick="tryBio(false)">${bioIcon()} Unlock with ${bioName()}</button>
       <div id="pinArea" style="display:none;margin-top:20px">${npHTML('lock')}${npErrHTML('lock')}</div>
       <p id="pinSwitch" class="muted" style="font-size:12px;margin-top:18px;cursor:pointer;text-decoration:underline;text-underline-offset:3px" onclick="showPinArea()">Use PIN instead</p>
     </div>`;
@@ -2900,14 +3225,14 @@ function showPinArea(){
 }
 async function tryBio(auto){
   if(bioBusy)return;bioBusy=true;
-  const msg=$('#lockMsg');if(msg&&!auto)msg.textContent='Authenticating with fingerprint…';
+  const msg=$('#lockMsg');if(msg&&!auto)msg.textContent='Authenticating with '+bioName()+'…';
   let ok=false;
   try{ok=await bioUnlock();}finally{bioBusy=false;}
   if(ok){APP_UNLOCKED=true;try{sessionStorage.setItem('atlasUnlocked','1');}catch(e){}const d=$('#applock');if(d)d.remove();return;}
   if(auto){
-    if(msg)msg.textContent='Tap to unlock with fingerprint';
+    if(msg)msg.textContent='Tap to unlock with '+bioName()+'';
   }else{
-    if(msg)msg.textContent='Fingerprint failed — use your PIN.';
+    if(msg)msg.textContent=''+bioName()+' failed — use your PIN.';
     showPinArea();
   }
 }
@@ -2932,15 +3257,15 @@ function appLockSettings(){
       ${npHTML('pcur')}${npErrHTML('pcur')}
       <div style="border-top:1px solid var(--line);margin-top:20px;padding-top:16px;display:flex;flex-direction:column;gap:10px">
         ${bioSupported()?(bioOn
-          ?`<button class="btn" style="width:100%" onclick="bioDisable()">Turn off fingerprint</button>`
-          :`<button class="btn" style="width:100%" onclick="bioRegister()">☝ Enable fingerprint unlock</button>`):''}
+          ?`<button class="btn" style="width:100%" onclick="bioDisable()">Turn off ${bioName()}</button>`
+          :`<button class="btn" style="width:100%" onclick="bioRegister()">${bioIcon()} Enable ${bioName()} unlock</button>`):''}
         <button class="btn danger" style="width:100%" onclick="_pinVerifiedRemove()">Remove PIN</button>
       </div>`);
   }else{
     _showSetPin(false);
   }
 }
-function bioDisable(){DB.meta.bioCredId=null;save();closeModal();toast('Fingerprint unlock off');}
+function bioDisable(){DB.meta.bioCredId=null;save();closeModal();toast(bioName()+' unlock off');}
 /* called by npSubmit when id==='pcur' */
 async function _verifyCurPin(){
   const h=await sha256(npVal('pcur'));
@@ -2996,6 +3321,7 @@ function lockScreen(title){
     <p class="muted" style="margin:6px 0 22px;font-size:13px">Enter your 4-digit vault PIN</p>
     ${npHTML('vault')}
     ${npErrHTML('vault')}
+    ${vbioGet()?`<button class="btn gold" style="width:100%;margin-top:14px" onclick="vaultBioUnlock()">${bioIcon()} Unlock with ${bioName()}</button>`:''}
     <p style="font-size:12px;margin-top:20px;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px" onclick="_forgotVaultPin()">Forgot PIN?</p>
   </div>`;
 }
@@ -3016,12 +3342,12 @@ function _forgotVaultPin(){
 }
 function _doResetVault(){
   Docs.clearAll().catch(()=>{});
-  DB.vaultEnc=null;VAULT={cards:[],logins:[],docs:[]};MASTER_KEY=null;save();closeModal();render();toast('Vault reset — set a new PIN to get started');
+  try{localStorage.removeItem('atlasVaultBio');}catch(e){}DB.vaultEnc=null;VAULT={cards:[],logins:[],docs:[]};MASTER_KEY=null;save();closeModal();render();toast('Vault reset — set a new PIN to get started');
 }
 async function doUnlock(){
   const pw=npVal('vault');
   const ok=await unlockVault(pw);
-  if(ok){resetIdle();render();toast('Vault unlocked');}
+  if(ok){resetIdle();render();toast('Vault unlocked');vaultBioOffer(pw);}
   else{npReset('vault','Wrong PIN — try again');}
 }
 function _vaultConfirmStep(){
@@ -3035,7 +3361,7 @@ async function _vaultCreate(){
   const pw=npVal('vconf');
   if(pw!==_vaultPinNew){npReset('vconf','PINs do not match — try again');return;}
   const ok=await unlockVault(pw);
-  if(ok){resetIdle();render();toast('Vault created');}
+  if(ok){resetIdle();render();toast('Vault created');vaultBioOffer(pw);}
 }
 function vaultBar(){
   const mins=+(localStorage.getItem('atlasAutoLock')||0);
@@ -3510,7 +3836,7 @@ $('#fileIn').addEventListener('change',e=>{
 });
 
 /* PWA: register service worker + notify user when a new version is ready */
-const APP_VERSION='1.27.3';
+const APP_VERSION='1.28.0';
 let _swWaiting=null;
 function doUpdate(){if(_swWaiting){_swWaiting.postMessage('SKIP_WAITING');}else{location.reload();}}
 function dismissUpdate(){document.getElementById('updateBanner').classList.remove('show');}
@@ -4109,7 +4435,7 @@ function nudges(){
     else if(c.daysLeft!=null&&c.daysLeft<=15)out.push(`${l.name} is due in ${c.daysLeft} days — ${fmtC(c.dueTotal!=null?c.dueTotal:c.payNow,l.cur)} with interest.`);
     if(c.ltv>=85)out.push(`${l.name}: loan is ${c.ltv}% of the gold's value — pay some interest or principal to avoid a top-up call.`);});
   // cash-flow danger
-  try{const f=forecast(60);if(f.low.bal<0)out.push(`Cash dips to ${fmt(f.low.bal)} around ${f.low.date.toLocaleDateString('en-IN',{day:'numeric',month:'short'})} — plan ahead in Cash-Flow.`);}catch(e){}
+  try{const f=cashForecast(60);if(f.low.bal<0)out.push(`Cash dips to ${fmt(f.low.bal)} around ${f.low.date.toLocaleDateString('en-IN',{day:'numeric',month:'short'})} — plan ahead in Cash-Flow.`);}catch(e){}
   // card bill due soon
   const dueCard=DB.cards.map(c=>{const b=currentBill(c);return b&&billOut(b)>0?{name:c.name,d:daysTo(b.due),amt:billOut(b)}:null;}).filter(Boolean).filter(x=>x.d!=null&&x.d<=5).sort((a,b)=>a.d-b.d)[0];
   if(dueCard)out.push(`${dueCard.name} bill ${fmt(dueCard.amt)} due ${dueCard.d<0?Math.abs(dueCard.d)+'d ago':dueCard.d===0?'today':'in '+dueCard.d+'d'}.`);
@@ -4118,8 +4444,9 @@ function nudges(){
   if(ren)out.push(`${ren.name} renews in ${ren.d}d — check Renewals.`);
   // budget overspend
   const ym=new Date().toISOString().slice(0,7);const mc={};(DB.expenses||[]).filter(e=>(e.date||'').slice(0,7)===ym).forEach(e=>{const k=e.category||'Other';mc[k]=(mc[k]||0)+e.amount;});
-  const bud=DB.plan.budgets||{};const over=Object.keys(bud).find(k=>bud[k]>0&&(mc[k]||0)>bud[k]);
-  if(over)out.push(`You're over your ${over} budget this month (${fmt(mc[over])} of ${fmt(bud[over])}).`);
+  const bud=DB.plan.budgets||{};const over=Object.keys(bud).find(k=>bud[k]>0&&(mc[k]||0)>budgetCap(k));
+  if(over)out.push(`You're over your ${over} budget this month (${fmt(mc[over])} of ${fmt(budgetCap(over))}).`);
+  try{spendAlerts().slice(0,2).forEach(a=>out.push(a.text));}catch(e){}
   if(m.income>0&&m.subOut/m.income>0.1)out.push(`Subscriptions are ${Math.round(m.subOut/m.income*100)}% of your income — worth a prune.`);
   if(m.util>50)out.push(`Card utilisation is ${m.util}% — staying under 30% protects your CIBIL score.`);
   const owed=(DB.people||[]).filter(p=>pOwesMe(p)>0);
@@ -4128,7 +4455,7 @@ function nudges(){
   if(DB.goals&&DB.goals.length){if(!last)out.push("You haven't logged any savings yet — even a small amount counts.");else{const d=daysTo(last);if(d!=null&&-d>21)out.push(`No savings logged in ${-d} days — keep the streak going.`);}}
   return out;
 }
-document.body.dataset.view='home';
+document.body.dataset.view='home';try{const qv=new URLSearchParams(location.search).get('v');if(qv&&/^[a-z]+$/.test(qv))document.body.dataset.view=qv;}catch(e){}
 var _v=document.getElementById('verLbl');if(_v)_v.textContent='v'+APP_VERSION;
 render();
 /* runs each time an account's data has been loaded from the cloud */

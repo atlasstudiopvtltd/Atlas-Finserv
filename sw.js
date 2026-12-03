@@ -2,8 +2,8 @@
    network-first: always try the newest deploy, fall back to cache offline.
    skipWaiting + clients.claim => a new deploy activates immediately and the
    page reloads itself (via controllerchange) to show the new version. */
-const CACHE = 'atlas-cache-v54';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png', './supabase.js', './liquidGL.js'];
+const CACHE = 'atlas-cache-v55';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png', './supabase.js', './liquidGL.js', './ledger.html'];
 
 self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
 
@@ -34,4 +34,15 @@ self.addEventListener('fetch', e => {
       return cached || caches.match('./index.html');
     }
   })());
+});
+
+// due-date reminders sent by the push-dues function
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Atlas FinServ', { body: d.body || '', icon: './icon-192.png', badge: './icon-192.png', data: { url: d.url || './' }, tag: 'atlas-dues' }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => { for (const w of ws) { if ('focus' in w) { w.navigate(url).catch(() => {}); return w.focus(); } } return clients.openWindow(url); }));
 });

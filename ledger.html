@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shared ledger · Atlas FinServ</title><meta name="robots" content="noindex">
+<style>
+:root{--bg:#0c0c0f;--card:#16161b;--line:rgba(255,255,255,.08);--txt:#ececf0;--muted:#8d8d98;--gold:#d9b46a;--green:#79b394;--red:#d98b86}
+@media (prefers-color-scheme:light){:root{--bg:#f6f6f8;--card:#fff;--line:rgba(0,0,0,.08);--txt:#16161b;--muted:#6b6b75;--gold:#a8823a;--green:#2f8a5b;--red:#b84a44}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 -apple-system,system-ui,sans-serif;padding:20px 16px 40px;max-width:560px;margin:auto}
+h1{font-size:22px;margin:0 0 4px}.muted{color:var(--muted);font-size:13px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}
+.big{font-size:30px;font-weight:700;margin:6px 0}.g{color:var(--green)}.r{color:var(--red)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.row:first-child{border:none}.row span:first-child{min-width:0;overflow-wrap:anywhere}
+.amt{white-space:nowrap;font-variant-numeric:tabular-nums}.btn{display:block;text-align:center;background:var(--gold);color:#1a1206;border-radius:12px;padding:12px;font-weight:600;text-decoration:none;margin-top:14px}
+</style></head><body>
+<div id="app"><p class="muted">Loading…</p></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function decode(h){
+  const b=atob(h.replace(/-/g,'+').replace(/_/g,'/'));const u=Uint8Array.from(b,c=>c.charCodeAt(0));
+  const s=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(s).text());
+}
+(async()=>{
+  try{
+    const d=await decode(location.hash.slice(1));
+    const sym={INR:'₹',AED:'AED ',SAR:'SAR ',USD:'$'}[d.cur||'INR']||'';
+    const f=n=>sym+Math.abs(Math.round(n*100)/100).toLocaleString(d.cur==='INR'||!d.cur?'en-IN':'en-US');
+    let bal=0;const rows=d.e.map(x=>{bal+=x[1]==='o'?x[2]:-x[2];return x;});
+    // balance from the sender's view: >0 the viewer owes the sender
+    const owe=bal>0;
+    $('#app').innerHTML=`<h1>${esc(d.from)} &amp; ${esc(d.to)}</h1><div class="muted">Shared ledger · updated ${new Date(d.at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</div>
+      <div class="card"><div class="muted">${bal===0?'All settled':owe?'You owe '+esc(d.from):esc(d.from)+' owes you'}</div><div class="big ${bal===0?'':owe?'r':'g'}">${bal===0?'—':f(bal)}</div>
+      ${owe&&d.upi?`<a class="btn" href="upi://pay?pa=${encodeURIComponent(d.upi)}&pn=${encodeURIComponent(d.from)}&am=${Math.round(bal*100)/100}&cu=INR&tn=${encodeURIComponent('Settle up')}">Settle up with UPI</a>`:''}</div>
+      <div class="card">${rows.slice().reverse().map(x=>`<div class="row"><span>${x[1]==='o'?esc(d.from)+' gave you':'You gave '+esc(d.from)}${x[3]?'<div class="muted">'+esc(x[3])+'</div>':''}<div class="muted">${new Date(x[0]).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</div></span><span class="amt ${x[1]==='o'?'r':'g'}">${f(x[2])}</span></div>`).join('')||'<div class="muted">No entries</div>'}</div>
+      <p class="muted" style="margin-top:18px">This is a read-only copy shared by ${esc(d.from)}. The details live only in this link — nothing is stored on a server.</p>`;
+  }catch(e){$('#app').innerHTML='<h1>Link not readable</h1><p class="muted">Ask for the link again — it may have been cut off when copied.</p>';}
+})();
+</script></body></html>

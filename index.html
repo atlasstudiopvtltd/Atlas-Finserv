@@ -297,6 +297,63 @@ html.lgl .hb-dock .hb-app{position:relative;z-index:3}
   .debttable{display:none}
   .debtcards{display:block}
 }
+
+/* ============================================================
+   GLASS MATERIAL (web approximation of Apple's Liquid Glass; there is no
+   official web version). Real refraction is the liquidGL lens on the Home
+   dock. Everything else uses the theme's own colours as the glass tint:
+   - floating surfaces (top bar, menu drawer, sheets, toasts) blur what is beneath
+   - in-page surfaces get the material (lit edge, inner border, depth) without blur,
+     because a blur over the plain page background would cost GPU and show nothing.
+   Off: html.no-glass (Settings) or prefers-reduced-transparency.
+   ============================================================ */
+:root{
+  --gl-edge:rgba(255,255,255,.085);
+  --gl-edge-hi:rgba(255,255,255,.14);
+  --gl-sheen:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 38%,rgba(255,255,255,0) 62%);
+  --gl-lift:inset 0 1px 0 rgba(255,255,255,.09),inset 0 -1px 0 rgba(255,255,255,.025);
+  --gl-blur:blur(22px) saturate(160%);
+}
+/* in-page material: cards, tiles, controls */
+html:not(.no-glass) .card{background:var(--gl-sheen),linear-gradient(160deg,rgba(20,20,22,.82),rgba(14,14,16,.82));border-color:var(--gl-edge);box-shadow:var(--gl-lift),0 10px 30px rgba(0,0,0,.28)}
+html:not(.no-glass) .insight{background:var(--gl-sheen),rgba(14,14,16,.8);border-color:var(--gl-edge);box-shadow:var(--gl-lift)}
+html:not(.no-glass) .hb-w{background:var(--gl-sheen),linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border-color:var(--gl-edge-hi);box-shadow:var(--gl-lift),0 12px 32px rgba(0,0,0,.3);backdrop-filter:none;-webkit-backdrop-filter:none}
+html:not(.no-glass) .btn:not(.gold),
+html:not(.no-glass) .chip,
+html:not(.no-glass) .vswitch button,
+html:not(.no-glass) .syncpill{background:var(--gl-sheen),rgba(20,20,22,.78);border-color:var(--gl-edge-hi);box-shadow:var(--gl-lift)}
+html:not(.no-glass) .btn.gold{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(201,168,106,.18)}
+html:not(.no-glass) .vswitch button.on{background:var(--gl-sheen),var(--gold-dim)}
+html:not(.no-glass) .pgsearch input,
+html:not(.no-glass) .field input,html:not(.no-glass) .field select{border-color:var(--gl-edge-hi);box-shadow:inset 0 1px 2px rgba(0,0,0,.35),inset 0 -1px 0 rgba(255,255,255,.04)}
+html:not(.no-glass) .np-key{background:radial-gradient(120% 90% at 30% 15%,rgba(255,255,255,.10),rgba(255,255,255,0) 55%),rgba(26,26,29,.85);border-color:var(--gl-edge-hi);box-shadow:var(--gl-lift),0 6px 16px rgba(0,0,0,.3)}
+html:not(.no-glass) .hb-ico{box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.15)}
+html:not(.no-glass) #gate .gcard{background:var(--gl-sheen),linear-gradient(160deg,rgba(20,20,22,.9),rgba(14,14,16,.9));border-color:var(--gl-edge-hi);box-shadow:var(--gl-lift),0 30px 80px rgba(0,0,0,.5)}
+/* floating surfaces: real backdrop blur of what scrolls underneath */
+html:not(.no-glass) .modal{background:var(--gl-sheen),linear-gradient(160deg,rgba(20,20,22,.72),rgba(14,14,16,.72));border-color:var(--gl-edge-hi);backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);box-shadow:var(--gl-lift),0 30px 80px rgba(0,0,0,.6)}
+html:not(.no-glass) .toast{background:var(--gl-sheen),rgba(26,26,29,.68);border-color:var(--gl-edge-hi);backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);box-shadow:var(--gl-lift),0 12px 30px rgba(0,0,0,.4)}
+html:not(.no-glass) .hb-dock{border-color:var(--gl-edge-hi);box-shadow:var(--gl-lift),0 10px 30px rgba(0,0,0,.4)}
+@media(max-width:880px){
+  html:not(.no-glass) .topbar{background:rgba(10,10,11,.62);backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);border-bottom-color:var(--gl-edge);box-shadow:inset 0 -1px 0 rgba(255,255,255,.03)}
+  html:not(.no-glass) .side{background:linear-gradient(180deg,rgba(14,14,16,.74),rgba(10,10,11,.8));backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);border-right-color:var(--gl-edge-hi);box-shadow:inset -1px 0 0 rgba(255,255,255,.04),0 0 60px rgba(0,0,0,.6)}
+}
+/* tactile feedback and sheet entrance; motion only when the device allows it */
+@media(prefers-reduced-motion:no-preference){
+  html:not(.no-glass) .btn,html:not(.no-glass) .chip,html:not(.no-glass) .hb-w,html:not(.no-glass) .card[onclick],html:not(.no-glass) .ln-card{transition:transform .18s cubic-bezier(.16,1,.3,1),filter .18s,border-color .18s,box-shadow .18s}
+  html:not(.no-glass) .btn:active,html:not(.no-glass) .chip:active,html:not(.no-glass) .vswitch button:active{transform:scale(.97)}
+  html:not(.no-glass) .hb-w:active,html:not(.no-glass) .card[onclick]:active{transform:scale(.985)}
+  html:not(.no-glass) .modal-bg.on .modal{animation:glSheetIn .32s cubic-bezier(.16,1,.3,1)}
+}
+@keyframes glSheetIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+/* accessibility: solid surfaces when the device asks for less transparency */
+@media(prefers-reduced-transparency:reduce){
+  html .modal,html .toast,html .topbar,html .side,html .hb-dock{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  html .modal{background:linear-gradient(160deg,var(--card),var(--bg2))!important}
+  html .toast{background:var(--card2)!important}
+  html .topbar{background:var(--bg)!important}
+  html .side{background:linear-gradient(180deg,var(--bg2),var(--bg))!important}
+  html .hb-dock{background:rgb(40,40,48)!important}
+}
 </style>
 </head>
 <body>
@@ -830,12 +887,13 @@ function upcoming(){
    to a CSS blur, and the per-device switch in Settings turns it off entirely. */
 const Glass=(function(){
   let lenses=[],timer=null;
-  const enabled=()=>{try{if(localStorage.getItem('atlasGlass')==='off')return false;}catch(e){}
-    return !(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);};
+  const enabled=()=>{try{if(localStorage.getItem('atlasGlass')==='off')return false;}catch(e){}return true;};
+  const lensOK=()=>enabled()&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  document.documentElement.classList.toggle('no-glass',!enabled());
   function off(){clearTimeout(timer);lenses.forEach(l=>{try{l.destroy();}catch(e){}});lenses=[];document.documentElement.classList.remove('lgl');}
   function on(){
     off();
-    if(!enabled()||typeof window.liquidGL!=='function'||HOME_EDIT||!document.querySelector('.hb-dock'))return;
+    if(!lensOK()||typeof window.liquidGL!=='function'||HOME_EDIT||!document.querySelector('.hb-dock'))return;
     timer=setTimeout(()=>{
       try{
         document.documentElement.classList.add('lgl');
@@ -846,7 +904,7 @@ const Glass=(function(){
       }catch(e){console.warn('Liquid glass unavailable',e);off();}
     },150);
   }
-  function set(v){try{localStorage.setItem('atlasGlass',v?'on':'off');}catch(e){}if(document.body.dataset.view==='home')render();}
+  function set(v){try{localStorage.setItem('atlasGlass',v?'on':'off');}catch(e){}document.documentElement.classList.toggle('no-glass',!v);render();}
   window.addEventListener('liquidgl-ready',()=>{if(document.body.dataset.view==='home'&&document.querySelector('.hb-dock'))on();});
   return {on,off,set,enabled};
 })();
@@ -1247,7 +1305,7 @@ function vSettings(){
     row('App lock (PIN / fingerprint)',DB.meta.pinHash?'On':'Off','appLockSettings()')+
     `<div class="list-row"><span>Vault auto-lock</span><select onchange="setAutoLock(this.value)" style="width:auto">${[0,1,5,15,30].map(x=>`<option value="${x}" ${x===mins?'selected':''}>${x?x+' min':'Off'}</option>`).join('')}</select></div>`);
   sec('Appearance',
-    `<label class="list-row" style="cursor:pointer;margin:0"><span>Liquid glass dock on Home<div class="muted" style="font-size:11.5px">On this device. Turn off if Home feels slow.</div></span><input type="checkbox" ${Glass.enabled()?'checked':''} onchange="Glass.set(this.checked)" style="width:20px;height:20px;accent-color:var(--gold)"></label>`);
+    `<label class="list-row" style="cursor:pointer;margin:0"><span>Liquid glass<div class="muted" style="font-size:11.5px">Glass surfaces and the refracting Home dock, on this device. Turn off if the app feels slow.</div></span><input type="checkbox" ${Glass.enabled()?'checked':''} onchange="Glass.set(this.checked)" style="width:20px;height:20px;accent-color:var(--gold)"></label>`);
   sec('Money',
     row('Exchange rates (AED, SAR)','1 AED = ₹'+fxRate('AED'),'fxSettings()')+
     `<div class="list-row"><span>Today's 24K gold rate / gram ₹</span><input type="number" inputmode="decimal" value="${(DB.plan&&DB.plan.goldRate)||''}" style="width:120px" onchange="DB.plan.goldRate=+this.value||0;save();toast('Gold rate saved')"></div>`);
@@ -2094,6 +2152,7 @@ function saveClaim(id){const c=DB.chits.find(x=>x.id===id);const amt=+$('#cla').
 
 /* ---- WHAT'S NEW ---- */
 const CHANGELOG=[
+ {v:'1.27.0',notes:['<b>Liquid glass everywhere</b>: cards, tiles, buttons, the keypad, pop-up sheets, the top bar and the menu now use a glass material in the same colours, with a gentle press on tap. The Home dock keeps its real refracting glass. One switch in Settings → Appearance turns it all off.']},
  {v:'1.26.0',notes:['<b>Liquid glass dock</b> — the Home dock is now real refracting glass (liquidGL, WebGPU/WebGL), in the same colours as before. Turn it off any time in Settings → Appearance.']},
  {v:'1.25.0',notes:['<b>Loans</b> — a new app for gold, car, home, personal and business loans (moved out of Debts &amp; Dues). Gold loans track the amount, interest rate per month or year, start and due date, what you\'ll pay at the due date with interest, interest so far, gold weight and value (loan-to-value), payments, and photos of the gold.','Alerts when a loan is due within 15 days or overdue, and when a gold loan gets close to the gold\'s value.','<b>Search</b> on every page, and an app search on Home.','Dock icons now show their names.','<b>Settings</b> — your name, choose which apps show on Home, app lock, vault auto-lock, exchange and gold rates, backups.']},
  {v:'1.24.0',notes:['<b>New home screen</b> — a clock, live widgets and all your apps as icons with a dock. Hold any icon to make them wiggle, then drag to rearrange (into the dock too). Your old home page is now the <b>Summary</b> app.','<b>Documents</b> — keep Aadhaar, PAN, licence, passport and more under Secure Vault. Photos and PDFs are encrypted with your vault PIN before they are saved, and you can share them straight from the app.','<b>Use without an account</b> — on the sign-in screen, choose to keep everything on this phone only. Works offline; move to a cloud account any time.']},
@@ -3418,7 +3477,7 @@ $('#fileIn').addEventListener('change',e=>{
 });
 
 /* PWA: register service worker + notify user when a new version is ready */
-const APP_VERSION='1.26.0';
+const APP_VERSION='1.27.0';
 let _swWaiting=null;
 function doUpdate(){if(_swWaiting){_swWaiting.postMessage('SKIP_WAITING');}else{location.reload();}}
 function dismissUpdate(){document.getElementById('updateBanner').classList.remove('show');}
